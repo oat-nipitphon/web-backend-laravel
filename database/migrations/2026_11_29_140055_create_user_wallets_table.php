@@ -12,7 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('user_wallets', function (Blueprint $table) {
-            $table->id();
+            $table->bigIncrements('id');
+            $table->string('wallet_key', 20)->unique();
+            $table->double('point')->default(0);
+            $table->enum('status', ['enable', 'disable', 'panding'])->default('enable');
+            $table->foreign('user_key', 15)->references('user_key')->on('users')->onDelete('cascade');
             $table->timestamps();
         });
     }

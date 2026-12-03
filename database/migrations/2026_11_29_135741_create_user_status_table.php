@@ -12,9 +12,20 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('user_status', function (Blueprint $table) {
-            $table->id();
+            $table->bigIncrements('id');
+            $table->string('name')->unique();
             $table->timestamps();
         });
+
+        DB::table()->insert(
+            [
+                'name' => "admin"
+            ],
+            [
+                'name' => "member"
+            ],
+        );
+
     }
 
     /**

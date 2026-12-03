@@ -12,6 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         //
+        Schema::create('profile_contacts', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('profile_id')->constrained('user_profiles')->onDelete('cascade');
+            $table->string('detail', 50);
+            $table->string('link')->default('');
+            $table->binary('icon_data')->nullable();
+            $table->timestamp();
+
+        });
     }
 
     /**

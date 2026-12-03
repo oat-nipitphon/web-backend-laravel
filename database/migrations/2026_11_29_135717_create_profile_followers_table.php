@@ -12,7 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('profile_followers', function (Blueprint $table) {
-            $table->id();
+            $table->bigIncrements('id');
+            $table->foreignId('profile_id')->constrained('user_profiles')->onDelete('cascade');
+            $table->foreignId('profile_id_action')->constrained('user_profiles')->onDelete('cascade');
+            $table->boolean('status_followers')->default(false);
             $table->timestamps();
         });
     }

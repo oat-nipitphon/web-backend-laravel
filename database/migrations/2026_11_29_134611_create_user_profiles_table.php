@@ -13,6 +13,10 @@ return new class extends Migration
     {
         Schema::create('user_profiles', function (Blueprint $table) {
             $table->id();
+            $table->string('full_name')->default(null);
+            $table->date('birth_day')->nullable();
+            $table->enum('status', ['enable', 'disible'])->default('enable');
+            $table->foreign('user_key')->references('user_key')->on('users')->onDelete('cascade');
             $table->timestamps();
         });
     }
