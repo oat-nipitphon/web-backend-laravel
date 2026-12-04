@@ -12,11 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('rewards', function (Blueprint $table) {
-            $table->bigIncrements('id');
+            $table->id();
             $table->string('name');
             $table->double('point');
             $table->float('amount');
-            $table->enum('status', ['active', 'not_active', 'panding'])->default(null);
+            $table->enum('status', ['active', 'not_active', 'pending'])->default('active');
             $table->timestamps();
         });
     }

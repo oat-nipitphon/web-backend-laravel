@@ -12,10 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('posts', function (Blueprint $table) {
-            $table->bigIncrements('id');
+            $table->id();
             $table->string('title', 100);
             $table->string('content');
-            $table->enum('status', ['public', 'draft', 'archive', 'banned'])->defailt('public');
+            $table->enum('status', ['public', 'draft', 'archive', 'banned'])->default('public');
             $table->foreignId('type_id')->constrained('post_types')->onDelete('cascade');
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->timestamps();
