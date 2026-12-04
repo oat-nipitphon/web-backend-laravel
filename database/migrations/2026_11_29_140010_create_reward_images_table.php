@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('reward_images', function (Blueprint $table) {
-            $table->bigIncrements('id');
+            $table->id();
             $table->foreignId('reward_id')->constrained('rewards')->onDelete('cascade');
             $table->binary('image_data')->nullable();
             $table->timestamps();

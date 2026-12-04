@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('detail', 50);
             $table->string('link')->default('');
             $table->binary('icon_data')->nullable();
-            $table->timestamp();
+            $table->timestamps();
 
         });
     }
@@ -28,6 +28,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        //
+        Schema::dropIfExists('profile_contacts');
     }
 };

@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('post_images', function (Blueprint $table) {
-            $table->bigIncrements('id');
+            $table->id();
             $table->foreignId('post_id')->constrained('posts')->onDelete('cascade');
             $table->string('image_path')->nullable();
             $table->string('image_name')->nullable();
