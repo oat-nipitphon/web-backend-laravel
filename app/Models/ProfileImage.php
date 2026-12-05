@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class ProfileImage extends Model
+{
+    //
+    use HasFactory, HasApiTokens, Notifiable;
+
+    protected $filable = [
+        'id',
+        'image_path',
+        'image_name',
+        'image_type',
+        'image_url',
+        'image_data',
+        'profile_id',
+    ];
+
+}
