@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -11,10 +12,17 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('reward_status', function (Blueprint $table) {
-            $table->id();
+        Schema::create('user_status', function (Blueprint $table) {
+            $table->bigIncrements('id');
+            $table->string('name')->unique();
             $table->timestamps();
         });
+
+        DB::table('user_status')->insert([
+            ['name' => 'admin'],
+            ['name' => 'member'],
+        ]);
+
     }
 
     /**
@@ -22,6 +30,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('reward_status');
+        Schema::dropIfExists('user_status');
     }
 };
