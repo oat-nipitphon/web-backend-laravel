@@ -15,7 +15,7 @@ use App\Models\Post;
 class UserProfileController extends Controller
 {
     //
-    public function dashboard($user_key)
+    public function dashboard(string $user_key)
     {
         try {
             // $user_profile = userProfile::where()->$_COOKIE('user_key', $user_key)->first();

@@ -17,6 +17,7 @@ return new class extends Migration
             $table->foreignId('profile_id')->constrained('user_profiles')->onDelete('cascade');
             $table->string('image_path')->nullable();
             $table->string('image_name')->nullable();
+            $table->string('image_type', 10)->nullable();
             $table->string('image_url')->nullable();
             $table->binary('image_data')->nullable();
             $table->timestamps();

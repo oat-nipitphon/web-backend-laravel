@@ -17,12 +17,12 @@ class AuthController extends Controller
     {
 
         $validated = $request->validate([
-            'email' => 'required|email|unique:users,email',
-            'username' => 'required|string|max:255|unique:users,username',
-            'password' => 'required|string|min:6',
+            'email' => 'required|string|min:10|max:100|email|unique:users,email',
+            'username' => 'required|string|min:5|max:100|unique:users,username',
+            'password' => 'required|string|min:6|max:100',
             'full_name' => 'required|string|max:255',
             'birth_day' => 'required|date',
-            'status_id' => 'required|integer',
+            'status_id' => 'required|integer|max:3',
         ]);
 
         try {
@@ -65,6 +65,7 @@ class AuthController extends Controller
                 'message' => 'User registered successfully',
                 'data' => $result,
             ], 201);
+
         } catch (\Throwable $e) {
             report($e);
             return response()->json([
@@ -72,6 +73,12 @@ class AuthController extends Controller
             ], 500);
         }
     }
+
+    public function checkEmailRegister (string $email) {
+
+    }
+
+    public function cehckUsernameRegister () {}
 
     public function login(Request $request)
     {

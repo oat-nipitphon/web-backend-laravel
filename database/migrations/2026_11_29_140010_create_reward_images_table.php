@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('reward_id')->constrained('rewards')->onDelete('cascade');
             $table->binary('image_data')->nullable();
+            $table->string('image_url')->nullable();
             $table->timestamps();
         });
     }
