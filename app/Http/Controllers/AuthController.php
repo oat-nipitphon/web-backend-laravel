@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 use App\Models\User;
 use App\Models\UserProfile;
-use App\Models\Wallet;
+use App\Models\UserWallet;
 
 class AuthController extends Controller
 {
@@ -49,7 +49,7 @@ class AuthController extends Controller
                     'user_key' => $user_key
                 ]);
 
-                $wallet = Wallet::create([
+                $wallet = UserWallet::create([
                     'user_key' => $user_key,
                     'wallet_key' => $wallet_key
                 ]);

@@ -12,12 +12,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Wallet extends Model
+class UserWallet extends Model
 {
     //
-    use HasFactory, HasApiTokens, Notifiable;
+        use HasFactory, HasApiTokens, Notifiable;
 
-    protected $table = 'wallets';
+    protected $table = 'user_wallets';
     protected $fillable = [
         'id',
         'point',
@@ -29,5 +29,4 @@ class Wallet extends Model
     public function user(): HasOne {
         return $this->hasOne(User::class, 'user_key', 'user_key');
     }
-
 }
