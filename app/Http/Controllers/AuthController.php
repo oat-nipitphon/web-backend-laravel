@@ -114,7 +114,6 @@ class AuthController extends Controller
                 'token' => $token->plainTextToken,
                 'data' => $user->userProfile->userWallet
             ], 200);
-
         } catch (\Throwable $e) {
             report($e);
             return response()->json([
@@ -126,18 +125,26 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         try {
-            $user = $request->user;
+
+            $user = $request->user();
+
+            if (!$user) {
+                return response()->json([
+                    'message' => "UnAuthenticated"
+                ], 401);
+            }
+
             $token = $user->currentAccessToken();
             if (!$token) {
                 return response()->json([
-                    'message' => "active access token"
+                    'message' => "No active access token"
                 ], 401);
             }
+
             $token->delete();
             return response()->json([
-                'message' => "logout success"
+                'message' => "Logout success"
             ], 200);
-
         } catch (\Throwable $e) {
             report($e);
             return response()->json([
