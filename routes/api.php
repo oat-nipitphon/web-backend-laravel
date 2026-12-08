@@ -14,13 +14,21 @@ use App\Http\Controllers\UserProfileController;
 route::post('/register', [AuthController::class, 'register']);
 route::post('/login', [AuthController::class, 'login']);
 route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
-
+route::get('/test-config', function () {
+    return response()->json([
+        'message' => 'success',
+        'data' => 'status test'
+    ], 200);
+});
 route::get('/user-status', function (Request $request) {
     try {
-        return response()->json([
-            'message' => 'successfully get user status',
-            'data' => UserStatus::all()->only(['id', 'name'])
-        ], 200);
+        $user_status = UserStatus::all();
+        if ($user_status !== null) {
+            return response()->json([
+                'message' => 'successfully get user status',
+                'userStatus' => $user_status
+            ], 200);
+        }
     } catch (Throwable $e) {
         report($e);
         return response()->json([
@@ -56,7 +64,7 @@ Route::post('/register/check-username', function (Request $request) {
         'username' => 'required|string|min:5|max:100'
     ]);
     try {
-        if(User::where('username', $validated['username'])->exists()) {
+        if (User::where('username', $validated['username'])->exists()) {
             return response()->json([
                 'message' => "username already username."
             ], 409);
