@@ -11,11 +11,6 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserProfileController;
 
-
-route::prefix('/user-profile')->group(function () {
-    route::get('/dashboard/{user_key}', [UserProfileController::class, 'dashboard']);
-})->middleware('auth:sanctum');
-
 route::post('/register', [AuthController::class, 'register']);
 route::post('/login', [AuthController::class, 'login']);
 route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
@@ -36,7 +31,7 @@ route::get('/user-status', function (Request $request) {
 });
 route::post('/register/check-email', function (Request $request) {
     $validated = $request->validate([
-        'email' => 'required|string|min:10|max:100'
+        'email' => 'required|string|min:5|max:100'
     ]);
     try {
         if (User::where('email', $validated['email'])->exists()) {
@@ -58,7 +53,7 @@ route::post('/register/check-email', function (Request $request) {
 });
 Route::post('/register/check-username', function (Request $request) {
     $validated = $request->validate([
-        'username' => 'required|string|min:10|max:100'
+        'username' => 'required|string|min:5|max:100'
     ]);
     try {
         if(User::where('username', $validated['username'])->exists()) {
@@ -75,6 +70,10 @@ Route::post('/register/check-username', function (Request $request) {
         return response()->json([
             'error' => $e->getMessage(),
             'data' => $validated['username']
-        ]);
+        ], 500);
     }
 });
+
+route::prefix('/user-profile')->group(function () {
+    route::get('/dashboard/{user_key}', [UserProfileController::class, 'dashboard']);
+})->middleware('auth:sanctum');

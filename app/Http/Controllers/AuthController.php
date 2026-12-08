@@ -17,7 +17,7 @@ class AuthController extends Controller
     {
 
         $validated = $request->validate([
-            'email' => 'required|string|min:10|max:100|email|unique:users,email',
+            'email' => 'required|string|min:5|max:100|email|unique:users,email',
             'username' => 'required|string|min:5|max:100|unique:users,username',
             'password' => 'required|string|min:6|max:100',
             'full_name' => 'required|string|max:255',
@@ -45,19 +45,17 @@ class AuthController extends Controller
                     'user_key' => $user_key,
                 ]);
 
-                $user_profile = UserProfile::create([
+                UserProfile::create([
                     'user_key' => $user_key
                 ]);
 
-                $wallet = UserWallet::create([
+                UserWallet::create([
                     'user_key' => $user_key,
                     'wallet_key' => $wallet_key
                 ]);
 
                 return [
-                    'user' => $user,
-                    'user_profile' => $user_profile,
-                    'wallet' => $wallet
+                    'data' => $user->userProfile->userWallet
                 ];
             });
 
@@ -65,7 +63,6 @@ class AuthController extends Controller
                 'message' => 'User registered successfully',
                 'data' => $result,
             ], 201);
-
         } catch (\Throwable $e) {
             report($e);
             return response()->json([
@@ -74,47 +71,50 @@ class AuthController extends Controller
         }
     }
 
-    public function checkEmailRegister (string $email) {
-
-    }
-
-    public function cehckUsernameRegister () {}
-
     public function login(Request $request)
     {
 
         $validated = $request->validate([
-            'email' => 'required|email',
-            'username' => 'required|string|max:255',
-            'password' => 'required|string|min:6',
+            'emailORusername' => 'required|string|min:5|max:100',
+            'password' => 'required|string|min:5|max:255',
         ]);
 
         try {
 
-            $user = User::where('email', $validated['email'])
-                ->where('username', $validated['username'])
-                ->first();
+            $user = User::where(function ($query) use ($validated) {
+                $query->where('email', $validated['emailORusername'])
+                    ->orWhere('username', $validated['emailORusername']);
+            })->first();
 
-            if (!$user || !Hash::check($validated['password'], $user->password)) {
+            if (!$user) {
                 return response()->json([
-                    'message' => 'Invalid credentials',
-                    'data' => $validated
-                ], 400);
+                    'message' => 'login false user false',
+                    'data' => $validated['emailORusername']
+                ]);
             }
 
-            $data = [
-                'user' => $user,
-                'user_profile' => $user->userProfile,
-                'wallet' => $user->wallet,
-            ];
+            if (!Hash::check($validated['password'], $user->password)) {
+                return response()->json([
+                    'message' => 'login false check password',
+                    'data' => $validated['password']
+                ], 401);
+            }
 
-            $token = $user->createToken('auth_token')->plainTextToken;
+            if ($user->userWallet->userProfile->status !== 'enable') {
+                return response()->json([
+                    'message' => "login false userProfile status not enable",
+                    'data' => $user->userProfile->status
+                ], 403);
+            }
+
+            $token = $user->createToken('auth_token');
 
             return response()->json([
                 'message' => 'User logged in successfully',
-                'access_token' => $token,
-                'user' => $data
+                'token' => $token->plainTextToken,
+                'data' => $user->userProfile->userWallet
             ], 200);
+
         } catch (\Throwable $e) {
             report($e);
             return response()->json([
@@ -126,17 +126,21 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         try {
-            $check = $request->user()->tokens()->delete();
-            if ($check == null) {
+            $user = $request->user;
+            $token = $user->currentAccessToken();
+            if (!$token) {
                 return response()->json([
-                    'message' => 'User logged out successfully',
-                    'data' => $check
-                ], 200);
+                    'message' => "active access token"
+                ], 401);
             }
+            $token->delete();
+            return response()->json([
+                'message' => "logout success"
+            ], 200);
+
         } catch (\Throwable $e) {
             report($e);
             return response()->json([
-                'message' => 'Failed to logout user',
                 'error' => $e->getMessage()
             ], 500);
         }

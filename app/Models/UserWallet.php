@@ -29,4 +29,9 @@ class UserWallet extends Model
     public function user(): HasOne {
         return $this->hasOne(User::class, 'user_key', 'user_key');
     }
+
+    public function userProfile(): HasOne {
+        return $this->hasOne(UserProfile::class, 'user_key', 'user_key');
+    }
+
 }

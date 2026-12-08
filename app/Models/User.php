@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -20,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * Get the attributes that should be cast.
@@ -50,8 +51,8 @@ class User extends Authenticatable
         return $this->hasOne(UserProfile::class, 'user_key', 'user_key');
     }
 
-    public function wallet(): HasOne {
-        return $this->hasOne(Wallet::class, 'user_key', 'user_key');
+    public function userWallet(): HasOne {
+        return $this->hasOne(UserWallet::class, 'user_key', 'user_key');
     }
 
 }

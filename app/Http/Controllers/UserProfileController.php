@@ -21,12 +21,16 @@ class UserProfileController extends Controller
             // $user_profile = userProfile::where()->$_COOKIE('user_key', $user_key)->first();
             $user_profile = UserProfile::where('user_key', $user_key)->first();
 
-            if ($user_profile) {
+            if (!$user_profile) {
                 return response()->json([
-                    'message' => 'successfully get user profile dashboard',
+                    'message' => 'dashboard not success',
+                    'data' => null
+                ], 404);
+                }
+                return response()->json([
+                    'message' => 'success.',
                     'data' => $user_profile->profileImage,
                 ], 200);
-            }
         } catch (\Throwable $e) {
             report($e);
             return response()->json([
