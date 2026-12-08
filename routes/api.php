@@ -76,4 +76,4 @@ Route::post('/register/check-username', function (Request $request) {
 
 route::prefix('/user-profile')->group(function () {
     route::get('/dashboard/{user_key}', [UserProfileController::class, 'dashboard']);
-})->middleware('auth:sanctum');
+})->middleware('auth:sactum');
