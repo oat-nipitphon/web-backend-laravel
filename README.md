@@ -56,3 +56,34 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+
+## Token Detail
+<!-- 
+    $user->tokens()->delete()	
+    ลบ Token ทุกอุปกรณ์
+
+    $user->currentAccessToken()->delete()	
+    ลบ Token ปัจจุบัน
+
+    $token->delete()	
+    ลบ Token Model ที่ระบุ 
+-->
+
+## Http Status
+<!-- 
+Status Function	
+201 Register (สมัครสมาชิกสำเร็จ)	
+409 Register (Email ซ้ำ)	
+200 Login (Login สำเร็จ)	
+401 Login (Password ผิด)	
+403 Login (Account ถูกปิดใช้งาน)	
+200 Logout (Logout สำเร็จ)	
+404 GetUser (ไม่พบ User)
+200 UpdateProfile (แก้ไขสำเร็จ)
+204 DeletePost (ลบสำเร็จ)	
+422 CreatePost (Validation ไม่ผ่าน)	
+409 RedeemReward (Point ไม่เพียงพอ)	
+401 API	(ไม่ส่ง Token)
+500 API	(Server Error)
+ -->
