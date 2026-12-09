@@ -5,21 +5,15 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
 use App\Models\User;
+use App\Models\UserProfile;
 use App\Models\UserStatus;
 
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserProfileController;
 
 route::post('/register', [AuthController::class, 'register']);
 route::post('/login', [AuthController::class, 'login']);
 route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
-route::get('/test-config', function () {
-    return response()->json([
-        'message' => 'success',
-        'data' => 'status test'
-    ], 200);
-});
 route::get('/user-status', function (Request $request) {
     try {
         $user_status = UserStatus::all();
@@ -81,7 +75,3 @@ Route::post('/register/check-username', function (Request $request) {
         ], 500);
     }
 });
-
-route::prefix('/user-profile')->group(function () {
-    route::get('/dashboard/{user_key}', [UserProfileController::class, 'dashboard']);
-})->middleware('auth:sanctum');

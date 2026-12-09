@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class UserWallet extends Model
 {
     //
-        use HasFactory, Notifiable;
+    use HasFactory, Notifiable;
 
     protected $table = 'user_wallets';
     protected $fillable = [
@@ -26,12 +26,13 @@ class UserWallet extends Model
         'user_key',
     ];
 
-    public function user(): HasOne {
+    public function user(): HasOne
+    {
         return $this->hasOne(User::class, 'user_key', 'user_key');
     }
 
-    public function userProfile(): HasOne {
+    public function userProfile(): HasOne
+    {
         return $this->hasOne(UserProfile::class, 'user_key', 'user_key');
     }
-
 }

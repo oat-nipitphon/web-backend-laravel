@@ -55,4 +55,8 @@ class User extends Authenticatable
         return $this->hasOne(UserWallet::class, 'user_key', 'user_key');
     }
 
+    public function posts(): HasMany {
+        return $this->hasMany(Post::class, 'user_id', 'id');
+    }
+
 }

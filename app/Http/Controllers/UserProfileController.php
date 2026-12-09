@@ -18,19 +18,79 @@ class UserProfileController extends Controller
     public function dashboard(string $user_key)
     {
         try {
-            // $user_profile = userProfile::where()->$_COOKIE('user_key', $user_key)->first();
             $user_profile = UserProfile::where('user_key', $user_key)->first();
 
             if (!$user_profile) {
                 return response()->json([
-                    'message' => 'dashboard not success',
-                    'data' => null
+                    'message' => 'User profile not found.',
+                    'result' => null
                 ], 404);
-                }
-                return response()->json([
-                    'message' => 'success.',
-                    'data' => $user_profile->profileImage,
-                ], 200);
+            }
+
+            // Create Result
+            $result = [
+
+                // User
+                'user' => $user_profile->user ? [
+                    'id' => $user_profile->user->id,
+                    'email' => $user_profile->user->email,
+                    'username' => $user_profile->user->username,
+                    'user_key' => $user_profile->user->user_key,
+                ] : null,
+
+                // Profile
+                'profile' => [
+                    'id' => $user_profile->id,
+                    'full_name' => $user_profile->full_name,
+                    'birth_day' => $user_profile->birth_day,
+                    'status' => $user_profile->status,
+                    'user_key' => $user_profile->user_key,
+                ],
+
+                // Wallet
+                'wallet' => $user_profile->wallet ? [
+                    'id' => $user_profile->wallet->id,
+                    'point' => $user_profile->wallet->point,
+                    'status' => $user_profile->wallet->status,
+                    'wallet_key' => $user_profile->wallet->wallet_key,
+                    'user_key' => $user_profile->wallet->user_key,
+                ] : null,
+
+                // Posts
+                'posts' => $user_profile->user?->posts?->map(function ($post) {
+
+                    return [
+                        'id' => $post->id,
+                        'title' => $post->title,
+                        'content' => $post->content,
+                        'status' => $post->status,
+                        'type_id' => $post->type_id,
+                        'user_id' => $post->user_id,
+
+                        // Post Images
+                        'image' => $post->postImages?->map(function ($postImage) {
+
+                            return [
+                                'id' => $postImage->id,
+                                'post_id' => $postImage->post_id,
+                                'image_path' => $postImage->image_path,
+                                'image_name' => $postImage->image_name,
+                                'image_url' => $postImage->image_url,
+                                'image_binary' => $postImage->image_binary,
+                            ];
+                        })->values() ?? [],
+
+                    ];
+                })->values() ?? [],
+
+            ];
+
+            return $result;
+            return response()->json([
+                'message' => 'success',
+                'result' => $result,
+            ], 200);
+
         } catch (\Throwable $e) {
             report($e);
             return response()->json([

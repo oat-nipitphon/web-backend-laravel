@@ -87,3 +87,26 @@ Status Function
 401 API	(ไม่ส่ง Token)
 500 API	(Server Error)
  -->
+
+ ## API
+ <!-- 
+ 
+# Auth
+api/register/{email,username,password,status_id}
+api/login/{email,username,password}
+
+# User Account
+api/user
+api/user/edit-email
+api/user/edit-username
+api/user/update-password
+api/user/reset-password
+api/user/email-verification
+
+# Profile Account
+api/user-profile/dashboard/{user_key}
+api/user-profile/update/{full_name,birth_day,image}
+api/user-profile/list-contact/{profile_id}
+api/user-profile/update-contact/{profile_id}/{detail,link,icon_data}
+ 
+  -->
