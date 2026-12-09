@@ -75,3 +75,10 @@ Route::post('/register/check-username', function (Request $request) {
         ], 500);
     }
 });
+<<<<<<< HEAD
+=======
+
+route::prefix('/user-profile')->group(function () {
+    route::get('/dashboard/{user_key}', [UserProfileController::class, 'dashboard']);
+})->middleware('auth:sactum');
+>>>>>>> dashboard/profile
