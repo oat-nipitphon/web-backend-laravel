@@ -18,24 +18,7 @@ class UserProfileController extends Controller
     public function dashboard(string $user_key)
     {
         try {
-<<<<<<< HEAD
-<<<<<<< HEAD
-            // $user_profile = userProfile::where()->$_COOKIE('user_key', $user_key)->first();
-            $profile = UserProfile::with('user', 'userWallet', 'profileImage')
-                ->where('user_key', $user_key)->first();
-            if (!$profile) {
-                return response()->json([
-                    'message' => 'dashboard profile false',
-                    'data' => null
-                ], 404);
-            }
-            return response()->json([
-                'message' => 'dashboard profile success.',
-                'data' => $profile,
-=======
-=======
 
->>>>>>> contact
             $user_profile = UserProfile::where('user_key', $user_key)->first();
 
             if (!$user_profile) {
@@ -106,7 +89,6 @@ class UserProfileController extends Controller
             return response()->json([
                 'message' => 'success',
                 'result' => $result,
->>>>>>> contact
             ], 200);
         } catch (\Throwable $e) {
             report($e);
