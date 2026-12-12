@@ -3,7 +3,11 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Throwable;
 
 use App\Models\User;
 use App\Models\Wallet;
@@ -11,6 +15,7 @@ use App\Models\UserProfile;
 use App\Models\ProfileImage;
 
 use App\Models\Post;
+use Pest\Plugins\Profile;
 
 class UserProfileController extends Controller
 {
@@ -98,7 +103,8 @@ class UserProfileController extends Controller
         }
     }
 
-    public function update (Request $request, string $profile_id) {
+    public function update(Request $request, string $profile_id)
+    {
 
         $validated = $request->validate([
             'full_name' => 'required|string|min:5|max:255',
@@ -117,7 +123,7 @@ class UserProfileController extends Controller
             $profile = UserProfile::firstOrFail($profile_id);
             $user_key = $profile->user()->user_key;
             $result = DB::transaction(function () use ($validated, $user_key) {
-                 $user_profile = UserProfile::updateOrCreate(
+                return UserProfile::updateOrCreate(
                     [
                         'user_key' => $user_key
                     ],
@@ -126,19 +132,58 @@ class UserProfileController extends Controller
                         'birth_day' => $validated['birth_day'],
                     ]
                 );
-                return $user_profile;
             });
 
             return response()->json([
                 'message' => 'success',
                 'profile' => $result
             ], 201);
-
         } catch (\Throwable $e) {
             report($e);
             return response()->json([
-                'error' => 'function update profile error' , $e->getMessage()
+                'error' => 'function update profile error',
+                $e->getMessage()
             ], 500);
+        }
+    }
+
+    public function uploadImage (Request $request,string $type_upload_image, string $profile_id) {
+        $validated = $request->validate([
+            'image' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120'
+        ]);
+        $profile = UserProfile::FailOrFaii($profile_id)->first();
+        if (!$validated || !$profile) {
+            return response()->json([
+                'message' => "upload image profile false",
+                'imageUpload' => $validated
+            ], 400);
+        }
+        try {
+
+            $file = $validated['image']->file();
+            $file_name = uniqid(mb_substr($profile->user_key, 5, 5, 'UTF-8')). '-' . $file->extension();
+            $file_path = $file->storeAs(
+                "profiles/{$profile->user()->username}",
+                $file_name,
+                'public'
+            );
+            $req_image = [
+                $file, $file_name, $file_path
+            ];
+            $result = DB::transaction(function () use ($validated, $profile, $req_image) {
+                $profile_image = ProfileImage::updateOrCreate(
+                    [
+                        'profile_id' => $profile->id
+                    ],
+                    [
+
+                    ],
+                );
+            });
+
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json($e->getMessage());
         }
     }
 
