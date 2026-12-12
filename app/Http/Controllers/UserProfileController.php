@@ -18,6 +18,7 @@ class UserProfileController extends Controller
     public function dashboard(string $user_key)
     {
         try {
+
             $user_profile = UserProfile::where('user_key', $user_key)->first();
 
             if (!$user_profile) {
@@ -99,11 +100,21 @@ class UserProfileController extends Controller
     }
 
     public function update (Request $request, string $profile_id) {
+
         $validated = $request->validate([
             'full_name' => 'required|string|min:5|max:255',
             'birth_day' => 'nullable|date|before_or_equal:today'
         ]);
+
+        if (!$validated) {
+            return response()->json([
+                'message' => 'false',
+                'profile' => $validated
+            ], 401);
+        }
+
         try {
+
             $profile = UserProfile::firstOrFail($profile_id);
             $user_key = $profile->user()->user_key;
             $result = DB::transaction(function () use ($validated, $user_key) {
