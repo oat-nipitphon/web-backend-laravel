@@ -85,12 +85,10 @@ class UserProfileController extends Controller
 
             ];
 
-            return $result;
             return response()->json([
                 'message' => 'success',
                 'result' => $result,
             ], 200);
-
         } catch (\Throwable $e) {
             report($e);
             return response()->json([
@@ -99,4 +97,39 @@ class UserProfileController extends Controller
             ], 500);
         }
     }
+
+    public function update (Request $request, string $profile_id) {
+        $validated = $request->validate([
+            'full_name' => 'required|string|min:5|max:255',
+            'birth_day' => 'nullable|date|before_or_equal:today'
+        ]);
+        try {
+            $profile = UserProfile::firstOrFail($profile_id);
+            $user_key = $profile->user()->user_key;
+            $result = DB::transaction(function () use ($validated, $user_key) {
+                 $user_profile = UserProfile::updateOrCreate(
+                    [
+                        'user_key' => $user_key
+                    ],
+                    [
+                        'full_name' => $validated['full_name'],
+                        'birth_day' => $validated['birth_day'],
+                    ]
+                );
+                return $user_profile;
+            });
+
+            return response()->json([
+                'message' => 'success',
+                'profile' => $result
+            ], 201);
+
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json([
+                'error' => 'function update profile error' , $e->getMessage()
+            ], 500);
+        }
+    }
+
 }
