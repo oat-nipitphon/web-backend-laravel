@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Throwable;
 
@@ -147,44 +148,162 @@ class UserProfileController extends Controller
         }
     }
 
-    public function uploadImage (Request $request,string $type_upload_image, string $profile_id) {
+
+
+    public function uploadImage(Request $request, string $type_upload_image, string $profile_id)
+    {
         $validated = $request->validate([
             'image' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120'
         ]);
+
         $profile = UserProfile::FailOrFaii($profile_id)->first();
+
         if (!$validated || !$profile) {
             return response()->json([
                 'message' => "upload image profile false",
                 'imageUpload' => $validated
             ], 400);
         }
+
         try {
 
-            $file = $validated['image']->file();
-            $file_name = uniqid(mb_substr($profile->user_key, 5, 5, 'UTF-8')). '-' . $file->extension();
-            $file_path = $file->storeAs(
-                "profiles/{$profile->user()->username}",
-                $file_name,
-                'public'
-            );
-            $req_image = [
-                $file, $file_name, $file_path
-            ];
-            $result = DB::transaction(function () use ($validated, $profile, $req_image) {
-                $profile_image = ProfileImage::updateOrCreate(
-                    [
-                        'profile_id' => $profile->id
-                    ],
-                    [
+            switch ($type_upload_image) {
 
-                    ],
-                );
-            });
+                case 'file':
+                    return $this->uploadImageFile(
+                        $validated['image'],
+                        $profile
+                    );
 
+                case 'binary':
+                    return $this->uploadImageBinary(
+                        $validated['image'],
+                        $profile
+                    );
+
+                case 'url':
+                    return $this->uploadImageUrl(
+                        $validated['image'],
+                        $profile
+                    );
+
+                default:
+                    return response()->json([
+                        'message' => 'Invalid upload image type',
+                        'result' => $type_upload_image,
+                    ], 400);
+            }
         } catch (\Throwable $e) {
             report($e);
             return response()->json($e->getMessage());
         }
+    }
+
+    public function uploadImageFile(string $image, UserProfile $profile)
+    {
+        $validatedImage = validator(
+            ['image' => $image],
+            [
+                'image' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120'
+            ]
+        )->validate();
+
+        $file = $validatedImage['image'];
+
+        // Generate filename
+        $fileName = Str::uuid() . '.' . $file->extension();
+
+        // Store image
+        $path = $file->storeAs(
+            'images/profiles',
+            $fileName,
+            'public'
+        );
+
+        // Update profile
+        $profile->update([
+            'image_name' => $fileName,
+            'image_path' => $path,
+            'image_type' => $file->getMimeType(),
+        ]);
+
+        return response()->json([
+            'message' => 'Upload image file successfully',
+            'data' => [
+                'image_name' => $fileName,
+                'image_path' => $path,
+                'image_type' => $file->getMimeType(),
+            ]
+        ], 200);
+    }
+
+    public function uploadImageBinary(string $image, UserProfile $profile)
+    {
+        if (!is_string($image)) {
+            return response()->json([
+                'message' => 'Invalid image binary',
+            ], 400);
+        }
+
+        // Remove Base64 prefix
+        $base64 = preg_replace(
+            '/^data:image\/(jpeg|jpg|png|webp);base64,/',
+            '',
+            $image
+        );
+
+        $binary = base64_decode($base64, true);
+
+        if ($binary === false || strlen($binary) > 5 * 1024 * 1024) {
+            return response()->json([
+                'message' => 'Invalid or oversized image',
+            ], 400);
+        }
+
+        $imageInfo = @getimagesizefromstring($binary);
+
+        if (!$imageInfo || !in_array($imageInfo['mime'], [
+            'image/jpeg',
+            'image/png',
+            'image/webp',
+        ])) {
+            return response()->json([
+                'message' => 'Invalid image format',
+            ], 400);
+        }
+
+        $profile->update([
+            'image_binary' => $binary,
+            'image_type' => $imageInfo['mime'],
+            'image_name' => null,
+            'image_path' => null,
+            'image_url' => null,
+        ]);
+
+        return response()->json([
+            'message' => 'Upload image binary successfully',
+            'image_type' => $imageInfo['mime'],
+        ], 200);
+    }
+
+    public function uploadImageUrl(string $image, UserProfile $profile)
+    {
+        $validated = validator(
+            ['image' => $image],
+            ['image' => 'required|url|max:2048']
+        )->validate();
+
+        $profile->update([
+            'image_url' => $validated['image'],
+            'image_name' => null,
+            'image_path' => null,
+            'image_binary' => null,
+        ]);
+
+        return response()->json([
+            'message' => 'Upload image URL successfully',
+            'image_url' => $validated['image'],
+        ], 200);
     }
 
 }
