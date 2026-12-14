@@ -24,10 +24,6 @@ class UserProfileController extends Controller
     public function dashboard(string $user_key)
     {
         try {
-<<<<<<< HEAD
-=======
-
->>>>>>> dashboard/profile
             $user_profile = UserProfile::where('user_key', $user_key)->first();
 
             if (!$user_profile) {
