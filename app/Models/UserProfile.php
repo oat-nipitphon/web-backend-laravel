@@ -26,8 +26,8 @@ class UserProfile extends Model
         'user_key'
     ];
 
-    public function user(): HasOne {
-        return $this->hasOne(User::class, 'user_key', 'user_key');
+    public function user(): BelongsTo {
+        return $this->belongsTo(User::class, 'user_key', 'user_key');
     }
 
     public function userWallet(): HasOne {

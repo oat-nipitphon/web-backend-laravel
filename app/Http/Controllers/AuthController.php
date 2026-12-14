@@ -20,8 +20,6 @@ class AuthController extends Controller
             'email' => 'required|string|min:5|max:100|email|unique:users,email',
             'username' => 'required|string|min:5|max:100|unique:users,username',
             'password' => 'required|string|min:6|max:100',
-            'full_name' => 'required|string|max:255',
-            'birth_day' => 'required|date',
             'status_id' => 'required|integer|max:3',
         ]);
 
