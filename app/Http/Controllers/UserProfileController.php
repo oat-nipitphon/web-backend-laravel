@@ -95,10 +95,6 @@ class UserProfileController extends Controller
                 'message' => 'success',
                 'result' => $result,
             ], 200);
-<<<<<<< HEAD
-
-=======
->>>>>>> dashboard/profile
         } catch (\Throwable $e) {
             report($e);
             return response()->json([
@@ -308,5 +304,4 @@ class UserProfileController extends Controller
             'image_url' => $validated['image'],
         ], 200);
     }
-
 }
