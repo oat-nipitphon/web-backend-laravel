@@ -12,17 +12,9 @@ use App\Models\UserStatus;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserProfileController;
 
+route::middleware('auth:sanctum')->get('/user', [AuthController::class, 'authSanctum']);
 route::post('/register', [AuthController::class, 'register']);
 route::post('/login', [AuthController::class, 'login']);
-route::get('/auth-user', function (string $id) {
-    try {
-        $user = User::with('profile','profile.profileImage', 'wallet')->findOrFail($id);
-    } catch (Throwable $error) {
-        return response()->json([
-            'error' => $error->getMessage()
-        ]);
-    }
-});
 route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 
 route::get('/user-status', function (Request $request) {

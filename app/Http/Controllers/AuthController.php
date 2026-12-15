@@ -20,8 +20,11 @@ class AuthController extends Controller
             'email' => 'required|string|min:5|max:100|email|unique:users,email',
             'username' => 'required|string|min:5|max:100|unique:users,username',
             'password' => 'required|string|min:6|max:100',
+            'confirm_password' => 'required|string|min:6|max:100',
             'status_id' => 'required|integer|max:3',
         ]);
+        dd($validated, $request);
+        return response()->json($validated);
 
         try {
 
@@ -33,9 +36,9 @@ class AuthController extends Controller
 
             $wallet_key = implode('', $array);
 
-            $result = DB::transaction(function () use ($validated, $user_key, $wallet_key) {
+            $user = DB::transaction(function () use ($validated, $user_key, $wallet_key) {
 
-                $user = User::create([
+                User::create([
                     'email' => $validated['email'],
                     'username' => $validated['username'],
                     'password' => Hash::make($validated['password']),
@@ -52,19 +55,18 @@ class AuthController extends Controller
                     'wallet_key' => $wallet_key
                 ]);
 
-                return [
-                    'data' => $user->userProfile->userWallet
-                ];
+                return ;
             });
 
             return response()->json([
                 'message' => 'User registered successfully',
-                'data' => $result,
+                'user' => $user,
             ], 201);
-        } catch (\Throwable $e) {
-            report($e);
+
+        } catch (\Throwable $error) {
+            report($error);
             return response()->json([
-                'error' => $e->getMessage()
+                'error' => $error->getMessage()
             ], 500);
         }
     }
@@ -112,10 +114,10 @@ class AuthController extends Controller
                 'token' => $token->plainTextToken,
                 'data' => $user->userProfile->userWallet
             ], 200);
-        } catch (\Throwable $e) {
-            report($e);
+        } catch (\Throwable $error) {
+            report($error);
             return response()->json([
-                'error' => $e->getMessage()
+                'error' => $error->getMessage()
             ], 500);
         }
     }
@@ -143,11 +145,21 @@ class AuthController extends Controller
             return response()->json([
                 'message' => "Logout success"
             ], 200);
-        } catch (\Throwable $e) {
-            report($e);
+        } catch (\Throwable $error) {
+            report($error);
             return response()->json([
-                'error' => $e->getMessage()
+                'error' => $error->getMessage()
             ], 500);
         }
     }
+
+    public function authSanctum () {
+        try {} catch (\Throwable $error) {
+            report($error);
+            return response()->json([
+                'error' => $error->getMessage()
+            ], 500);
+        }
+    }
+
 }
