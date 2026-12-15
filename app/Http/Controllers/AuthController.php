@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 use App\Models\User;
 use App\Models\UserProfile;
@@ -12,6 +13,18 @@ use App\Models\UserWallet;
 
 class AuthController extends Controller
 {
+
+    public function authSanctum(Request $request)
+    {
+        try {
+            $user = User::with('profile', 'wallet')->FindOrFail($request->user->id);
+            dd($user);
+        } catch (Throwable $error) {
+            report($error);
+            return response()->json($error->getMessage(), 500);
+        }
+    }
+
     //
     public function register(Request $request)
     {
@@ -23,8 +36,6 @@ class AuthController extends Controller
             'confirm_password' => 'required|string|min:6|max:100',
             'status_id' => 'required|integer|max:3',
         ]);
-        dd($validated, $request);
-        return response()->json($validated);
 
         try {
 
@@ -38,7 +49,7 @@ class AuthController extends Controller
 
             $user = DB::transaction(function () use ($validated, $user_key, $wallet_key) {
 
-                User::create([
+                $user = User::create([
                     'email' => $validated['email'],
                     'username' => $validated['username'],
                     'password' => Hash::make($validated['password']),
@@ -55,14 +66,20 @@ class AuthController extends Controller
                     'wallet_key' => $wallet_key
                 ]);
 
-                return ;
+                return $user;
             });
 
             return response()->json([
-                'message' => 'User registered successfully',
-                'user' => $user,
+                'success' => true,
+                'message' => 'User registered successfully.',
+                'user' => [
+                    'id' => $user->id,
+                    'username' => $user->username,
+                    'email' => $user->email,
+                    'status_id' => $user->status_id,
+                    'user_key' => $user->user_key,
+                ],
             ], 201);
-
         } catch (\Throwable $error) {
             report($error);
             return response()->json([
@@ -152,14 +169,4 @@ class AuthController extends Controller
             ], 500);
         }
     }
-
-    public function authSanctum () {
-        try {} catch (\Throwable $error) {
-            report($error);
-            return response()->json([
-                'error' => $error->getMessage()
-            ], 500);
-        }
-    }
-
 }
