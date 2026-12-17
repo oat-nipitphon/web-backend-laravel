@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
+
 use App\Models\User;
 use App\Models\UserProfile;
 use App\Models\UserStatus;
@@ -11,18 +12,16 @@ use App\Models\UserStatus;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserProfileController;
 
+route::middleware('auth:sanctum')->get('/user', [AuthController::class, 'authSanctum']);
 route::post('/register', [AuthController::class, 'register']);
 route::post('/login', [AuthController::class, 'login']);
 route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+
 route::get('/user-status', function (Request $request) {
     try {
-        $user_status = UserStatus::all();
-        if ($user_status !== null) {
-            return response()->json([
-                'message' => 'successfully get user status',
-                'userStatus' => $user_status
-            ], 200);
-        }
+        return response()->json([
+            'userStatus' => UserStatus::all()
+        ], 200);
     } catch (Throwable $e) {
         report($e);
         return response()->json([
