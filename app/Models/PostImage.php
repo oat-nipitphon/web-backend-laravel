@@ -13,14 +13,14 @@ class PostImage extends Model
 {
     //
     use HasApiTokens, HasFactory, Notifiable;
-    protected $table = ['post_images'];
+    protected $table = 'post_images';
     protected $fillable = [
         'id',
         'post_id',
         'image_path',
         'image_name',
         'image_url',
-        'image_binary',
+        'image_data'
     ];
 
     public function posts(): BelongsTo {

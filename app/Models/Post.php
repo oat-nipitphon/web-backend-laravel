@@ -20,10 +20,14 @@ class Post extends Model
         'id',
         'title',
         'content',
-        'status',
+        'status', //'public','store','banned'
         'type_id',
         'user_id',
     ];
+
+    public function postTypes(): BelongsTo {
+        return $this->belongsTo(PostType::class, 'type_id', 'id')->withDefault();
+    }
 
     public function user(): HasOne {
         return $this->hasOne(User::class, 'id', 'user_id');

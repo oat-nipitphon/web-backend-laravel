@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('api')
                 ->prefix('api/profile')
                 ->group(base_path('routes/profile.php'));
+                Route::prefix('api/post')->group(base_path('routes/post.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
