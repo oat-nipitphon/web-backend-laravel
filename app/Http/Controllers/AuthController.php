@@ -17,8 +17,17 @@ class AuthController extends Controller
     public function authSanctum(Request $request)
     {
         try {
-            $user = User::with('profile', 'wallet')->FindOrFail($request->user->id);
-            dd($user);
+            $user = User::with('userProfile', 'userWallet')->FindOrFail($request->user()->id);
+            if (!$user) {
+                return response()->json([
+                    'message' => 'get false',
+                    'request' => $request->user()->id
+                ], 422);
+            }
+            return response()->json([
+                'message' => 'success',
+                'user' => $user
+            ], 200);
         } catch (Throwable $error) {
             report($error);
             return response()->json($error->getMessage(), 500);
@@ -88,19 +97,48 @@ class AuthController extends Controller
         }
     }
 
+    public function resetPassword(Request $request)
+    {
+        $validated = $request->validate([
+            'user_id' => 'required|',
+            'password' => 'required|string|min:3|max:50',
+        ]);
+
+    //    dd($validated);
+        try {
+            $result = DB::transaction(function () use ($validated) {
+                $user = User::findOrFail($validated['user_id']);
+                $user->update([
+                    'password' => Hash::make($validated['password'])
+                ]);
+                return $user;
+            });
+            return response()->json([
+                'message' => 'success',
+                'user' => $result,
+                'password' => $validated['password']
+            ], 200);
+        } catch (Throwable $error) {
+            report($error);
+            return response()->json([
+                'message' => 'function error' . $error->getMessage()
+            ], 500);
+        }
+    }
+
     public function login(Request $request)
     {
 
         $validated = $request->validate([
-            'emailORusername' => 'required|string|min:5|max:100',
+            'emailUsername' => 'required|string|min:5|max:100',
             'password' => 'required|string|min:5|max:255',
         ]);
 
         try {
 
             $user = User::where(function ($query) use ($validated) {
-                $query->where('email', $validated['emailORusername'])
-                    ->orWhere('username', $validated['emailORusername']);
+                $query->where('email', $validated['emailUsername'])
+                    ->orWhere('username', $validated['emailUsername']);
             })->first();
 
             if (!$user) {
@@ -166,6 +204,54 @@ class AuthController extends Controller
             report($error);
             return response()->json([
                 'error' => $error->getMessage()
+            ], 500);
+        }
+    }
+
+    public function checkEmail(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => 'required|string|min:5|max:100'
+        ]);
+        try {
+            if (User::where('email', $validated['email'])->exists()) {
+                return response()->json([
+                    'message' => "email already exists."
+                ], 409);
+            }
+            return response()->json([
+                'message' => "email success.",
+                'data' => $validated['email']
+            ], 200);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json([
+                'error' => $e->getMessage(),
+                'data' => $validated['email']
+            ], 500);
+        }
+    }
+
+    public function checkUsername(Request $request)
+    {
+        $validated = $request->validate([
+            'username' => 'required|string|min:5|max:100'
+        ]);
+        try {
+            if (User::where('username', $validated['username'])->exists()) {
+                return response()->json([
+                    'message' => "username already username."
+                ], 409);
+            }
+            return response()->json([
+                'message' => "username success",
+                'data' => $validated['username']
+            ], 200);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json([
+                'error' => $e->getMessage(),
+                'data' => $validated['username']
             ], 500);
         }
     }
