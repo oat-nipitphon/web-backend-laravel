@@ -14,27 +14,6 @@ use App\Models\UserWallet;
 class AuthController extends Controller
 {
 
-    public function authSanctum(Request $request)
-    {
-        try {
-            $user = User::with('userProfile', 'userWallet')->FindOrFail($request->user()->id);
-            if (!$user) {
-                return response()->json([
-                    'message' => 'get false',
-                    'request' => $request->user()->id
-                ], 422);
-            }
-            return response()->json([
-                'message' => 'success',
-                'user' => $user
-            ], 200);
-        } catch (Throwable $error) {
-            report($error);
-            return response()->json($error->getMessage(), 500);
-        }
-    }
-
-    //
     public function register(Request $request)
     {
 
@@ -104,7 +83,6 @@ class AuthController extends Controller
             'password' => 'required|string|min:3|max:50',
         ]);
 
-    //    dd($validated);
         try {
             $result = DB::transaction(function () use ($validated) {
                 $user = User::findOrFail($validated['user_id']);
@@ -253,6 +231,26 @@ class AuthController extends Controller
                 'error' => $e->getMessage(),
                 'data' => $validated['username']
             ], 500);
+        }
+    }
+
+    public function authSanctum(Request $request)
+    {
+        try {
+            $user = User::with('userProfile', 'userWallet')->FindOrFail($request->user()->id);
+            if (!$user) {
+                return response()->json([
+                    'message' => 'get false',
+                    'request' => $request->user()->id
+                ], 422);
+            }
+            return response()->json([
+                'message' => 'success',
+                'user' => $user
+            ], 200);
+        } catch (Throwable $error) {
+            report($error);
+            return response()->json($error->getMessage(), 500);
         }
     }
 }

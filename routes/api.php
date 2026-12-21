@@ -13,10 +13,14 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserProfileController;
 
 route::middleware('auth:sanctum')->get('/user', [AuthController::class, 'authSanctum']);
+
 route::post('/register', [AuthController::class, 'register']);
 route::post('/login', [AuthController::class, 'login']);
 route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 
+route::post('/register/check-email', [AuthController::class, 'checkEmail']);
+Route::post('/register/check-username', [AuthController::class, 'checkUsername']);
+Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 route::get('/user-status', function (Request $request) {
     try {
         return response()->json([
@@ -29,6 +33,5 @@ route::get('/user-status', function (Request $request) {
         ], 500);
     };
 });
-route::post('/register/check-email', [AuthController::class, 'checkEmail']);
-Route::post('/register/check-username', [AuthController::class, 'checkUsername']);
-Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+
+
