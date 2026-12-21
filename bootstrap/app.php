@@ -14,7 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: function () {
             Route::middleware('api')
-                ->prefix('api/profile')
+                ->prefix('api/')
                 ->group(base_path('routes/profile.php'));
                 Route::prefix('api/post')->group(base_path('routes/post.php'));
         },
