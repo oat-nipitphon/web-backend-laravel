@@ -4,9 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Laravel\Sanctum\HasApiTokens;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -14,15 +16,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Reward extends Model
 {
+    use HasApiTokens, Notifiable, HasFactory;
     protected $table = 'rewards';
     protected $fillable = [
-        'id',
         'name',
         'point',
         'amount',
         'status',
-        'created_at',
-        'updated_at'
     ];
 
     public function rewardImage(): HasOne

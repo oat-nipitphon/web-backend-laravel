@@ -15,17 +15,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class RewardImage extends Model
 {
     protected $table = 'reward_images';
+
     protected $fillable = [
-        'id',
         'reward_id',
         'image_data',
         'image_url',
-        'created_at',
-        'updated_at'
     ];
 
-    public function reward(): HasOne {
-        return $this->hasOne(Reward::class, 'reward_id', 'id');
+    public function reward(): BelongsTo
+    {
+        return $this->belongsTo(Reward::class, 'reward_id', 'id');
     }
-
 }
