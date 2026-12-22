@@ -16,30 +16,8 @@ use Throwable;
 
 class PostController extends Controller
 {
+    // ==================== CREATE ====================
 
-    public function testCreate(Request $request)
-    {
-
-        $validated = $request->validate([
-            'title' => 'required',
-            'userId' => 'required',
-            'image' => 'nullable',
-            'image',
-            'mimes:jpeg,png,jpg,gif,webp',
-            'max:2048'
-        ]);
-
-        try {
-            dd($validated);
-        } catch (Throwable $error) {
-            report($error);
-            return response()->json([
-                'error' => 'function error' . $error->getMessage()
-            ]);
-        }
-    }
-
-    // Create Post
     public function create(Request $request)
     {
 
@@ -107,7 +85,35 @@ class PostController extends Controller
             ], 500);
         }
     }
-    // Update Post
+
+    // ==================== EDIT ====================
+
+    public function edit(string $postId)
+    {
+        try {
+
+            $post = Post::findOrFail($postId);
+            if (!$post) {
+                return response()->json([
+                    'message' => 'post id false',
+                    'req' => $postId
+                ], 400);
+            }
+
+            return response()->json([
+                'message' => 'success',
+                'post' => $post
+            ], 200);
+        } catch (Throwable $error) {
+            report($error);
+            return response()->json([
+                'error' => '' . $error->getMessage
+            ], 500);
+        }
+    }
+
+    // ==================== UPDATE ====================
+
     public function update(Request $request, string $postId)
     {
         $validated = $request->validate([
@@ -188,7 +194,9 @@ class PostController extends Controller
             ], 500);
         }
     }
-    // Delete Post
+
+    // ==================== DELETE ====================
+
     public function delete(string $postId)
     {
         try {
@@ -206,7 +214,9 @@ class PostController extends Controller
             ], 500);
         }
     }
-    // Store Recover Post
+
+    // ==================== STORE RECOVER ====================
+
     public function storeRecover(string $postId, string $status)
     {
         try {
@@ -229,7 +239,8 @@ class PostController extends Controller
             ]);
         }
     }
-    // Pop Like Post
+
+    // ==================== POP LIKE ====================
 
     public function popLikePost(
         string $postId,
