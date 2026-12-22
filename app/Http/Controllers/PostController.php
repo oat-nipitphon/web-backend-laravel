@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-
 use App\Models\Post;
 use App\Models\PostImage;
 use App\Models\PostPop;
 use App\Models\PostType;
 use App\Models\UserProfile;
 use App\Models\UserWallet;
+
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Http\JsonResponse;
 use Carbon\Carbon;
 use Throwable;
 
@@ -20,13 +22,28 @@ class PostController extends Controller
 
     public function create(Request $request)
     {
-
+        // Validate Request
         $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-
-            'content' => ['required', 'string', 'min:5'],
-            'typeId' => ['required', 'integer'],
-            'userId' => ['required', 'integer'],
+            'title' => [
+                'required',
+                'string',
+                'max:255',
+            ],
+            'content' => [
+                'required',
+                'string',
+                'min:5',
+            ],
+            'typeId' => [
+                'required',
+                'integer',
+                'exists:post_types,id',
+            ],
+            'userId' => [
+                'required',
+                'integer',
+                'exists:users,id',
+            ],
             'image' => [
                 'nullable',
                 'image',
@@ -39,9 +56,14 @@ class PostController extends Controller
 
             $result = DB::transaction(function () use (
                 $validated,
-                $request,
+                $request
             ) {
-                $postType = PostType::findOrFail($validated['typeId']);
+
+                // Find Post Type
+                $postType = PostType::findOrFail(
+                    $validated['typeId']
+                );
+
                 // Create Post
                 $post = Post::create([
                     'title' => $validated['title'],
@@ -56,23 +78,31 @@ class PostController extends Controller
 
                     $imageFile = $request->file('image');
 
+                    // Read Image Binary
                     $imageData = file_get_contents(
                         $imageFile->getRealPath()
                     );
 
+                    // Convert Binary To Base64
                     $imageDataBase64 = base64_encode($imageData);
 
-                    PostImage::create([
+                    // Create Post Image
+                    $postImage = PostImage::create([
                         'post_id' => $post->id,
                         'image_name' => $imageFile->getClientOriginalName(),
                         'image_data' => $imageDataBase64,
                     ]);
                 }
 
-                return $post;
+                // Return Post With Relationships
+                return $post->load([
+                    'postType',
+                    'postImage',
+                ]);
             });
 
             return response()->json([
+                'success' => true,
                 'message' => 'Post created successfully.',
                 'post' => $result,
             ], 201);
@@ -81,26 +111,46 @@ class PostController extends Controller
             report($error);
 
             return response()->json([
-                'message' => 'Unable to create post.' . $error->getMessage()
+                'success' => false,
+                'message' => 'Unable to create post.',
+                'error' => config('app.debug')
+                    ? $error->getMessage()
+                    : null,
             ], 500);
         }
     }
 
     // ==================== EDIT ====================
 
-    public function edit(string $postId)
+    // public function edit(string $postId)
+    // {
+    //     try {
+
+    //         $post = Post::with('postImage')->findOrFail($postId);
+    //         if (!$post) {
+    //             return response()->json([
+    //                 'message' => 'post id false',
+    //                 'req' => $postId
+    //             ], 400);
+    //         }
+
+    //         return response()->json([
+    //             'message' => 'success',
+    //             'post' => $post
+    //         ], 200);
+    //     } catch (Throwable $error) {
+    //         report($error);
+    //         return response()->json([
+    //             'error' => '' . $error->getMessage
+    //         ], 500);
+    //     }
+    // }
+
+    public function edit(int $postId): JsonResponse
     {
         try {
 
             $post = Post::with('postImage')->findOrFail($postId);
-            if (!$post) {
-                return response()->json([
-                    'message' => 'post id false',
-                    'req' => $postId
-                ], 400);
-            }
-
-
 
             return response()->json([
                 'message' => 'success',
@@ -109,7 +159,11 @@ class PostController extends Controller
         } catch (Throwable $error) {
             report($error);
             return response()->json([
-                'error' => '' . $error->getMessage
+                'success' => false,
+                'message' => 'Unable to retrieve post',
+                'error' => config('app.debug')
+                    ? $error->getMessage()
+                    : null
             ], 500);
         }
     }
@@ -273,26 +327,58 @@ class PostController extends Controller
 
     // ==================== STORE RECOVER ====================
 
-    public function storeRecover(string $postId, string $status)
-    {
+    public function updatePostStatus(
+        string $postId,
+        string $status
+    ): JsonResponse {
+
         try {
 
-            $post = Post::findOrFail($postId);
-            $result = DB::transaction(function () use ($post, $status) {
+            // ตรวจสอบสถานะที่อนุญาต
+            if (!in_array($status, ['public', 'store', 'banned'], true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid post status',
+                    'allowedStatus' => ['public', 'store', 'banned'],
+                ], 422);
+            }
+
+            $post = DB::transaction(function () use ($postId, $status) {
+
+                $post = Post::lockForUpdate()->findOrFail($postId);
+
+                // ไม่ต้อง Update หากสถานะเหมือนเดิม
+                if ($post->status === $status) {
+                    return $post;
+                }
+
                 $post->update([
                     'status' => $status,
                 ]);
-                return $post;
+
+                return $post->fresh();
             });
+
             return response()->json([
-                'message' => 'success',
-                'postStatus' => $post->status
+                'success' => true,
+                'message' => 'Post status updated successfully',
+                'data' => [
+                    'postId' => $post->id,
+                    'oldStatus' => $post->getOriginal('status'),
+                    'postStatus' => $post->status,
+                ],
             ], 200);
         } catch (Throwable $error) {
+
             report($error);
+
             return response()->json([
-                'message' => 'function error' . $error->getMessage()
-            ]);
+                'success' => false,
+                'message' => 'Unable to update post status',
+                'error' => config('app.debug')
+                    ? $error->getMessage()
+                    : null,
+            ], 500);
         }
     }
 
