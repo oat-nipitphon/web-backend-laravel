@@ -92,13 +92,15 @@ class PostController extends Controller
     {
         try {
 
-            $post = Post::findOrFail($postId);
+            $post = Post::with('postImage')->findOrFail($postId);
             if (!$post) {
                 return response()->json([
                     'message' => 'post id false',
                     'req' => $postId
                 ], 400);
             }
+
+
 
             return response()->json([
                 'message' => 'success',
@@ -117,30 +119,80 @@ class PostController extends Controller
     public function update(Request $request, string $postId)
     {
         $validated = $request->validate([
+
+            // Post information
             'title' => ['required', 'string', 'max:255'],
             'content' => ['required', 'string', 'min:5'],
-            'typeId' => ['required', 'integer'],
-            'userId' => ['required', 'integer'],
 
+            // Post Type
+            'typeId' => [
+                'nullable',
+                'required_without:newType',
+                'prohibited_with:newType',
+                'integer',
+                'exists:post_types,id',
+            ],
+
+            'newType' => [
+                'nullable',
+                'required_without:typeId',
+                'prohibited_with:typeId',
+                'string',
+                'max:20',
+                'unique:post_types,name',
+            ],
+
+            // User
+            'userId' => [
+                'required',
+                'integer',
+                'exists:users,id',
+            ],
+
+            // Image
             'image' => [
                 'nullable',
                 'image',
                 'mimes:jpeg,png,jpg,gif,webp',
                 'max:2048',
             ],
+
         ]);
 
         try {
+
+            // Find Post
             $post = Post::findOrFail($postId);
-            $postType = PostType::findOrFail(
-                $validated['typeId']
-            );
+
             $result = DB::transaction(function () use (
                 $validated,
                 $request,
-                $post,
-                $postType,
+                $post
             ) {
+
+                // =========================
+                // POST TYPE
+                // =========================
+
+                if (!empty($validated['newType'])) {
+
+                    // Create New Post Type
+                    $postType = PostType::create([
+                        'name' => $validated['newType'],
+                    ]);
+                } else {
+
+                    // Get Existing Post Type
+                    $postType = PostType::findOrFail(
+                        $validated['typeId']
+                    );
+                }
+
+
+                // =========================
+                // UPDATE POST
+                // =========================
+
                 $post->update([
                     'title' => $validated['title'],
                     'content' => $validated['content'],
@@ -148,7 +200,11 @@ class PostController extends Controller
                     'user_id' => $validated['userId'],
                 ]);
 
-                // Update Image
+
+                // =========================
+                // UPDATE POST IMAGE
+                // =========================
+
                 if ($request->hasFile('image')) {
 
                     $imageFile = $request->file('image');
@@ -159,26 +215,26 @@ class PostController extends Controller
 
                     $imageDataBase64 = base64_encode($imageData);
 
-                    $postImage = PostImage::where(
-                        'post_id',
-                        $post->id
-                    )->first();
-
                     $imageValues = [
                         'image_name' => $imageFile->getClientOriginalName(),
                         'image_data' => $imageDataBase64,
                     ];
 
-                    if ($postImage) {
-
-                        $postImage->update($imageValues);
-                    } else {
-                        $post->postImage()->create($imageValues);
-                    }
+                    // Update or Create Image
+                    $post->postImage()->updateOrCreate(
+                        [],
+                        $imageValues
+                    );
                 }
 
-                return $post;
+
+                // Return Updated Post
+                return $post->load([
+                    'postImage',
+                    'postType',
+                ]);
             });
+
 
             return response()->json([
                 'message' => 'Post updated successfully.',
