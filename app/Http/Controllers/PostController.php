@@ -242,29 +242,26 @@ class PostController extends Controller
 
     // ==================== POP LIKE ====================
 
-    public function popLikePost(
-        string $postId,
-        string $userId,
-        string $status
-    ) {
+    public function popLikePost(Request $request, string $postId)
+    {
+        $validated = $request->validate([
+            'status' => 'required|string|in:like,dislike',
+        ]);
+
         try {
 
+            // Get authenticated user
+            $userId = $request->user()->id;
+
+            // Find Post
             $post = Post::findOrFail($postId);
-
-            $validatedStatus = ['like', 'dislike'];
-
-            if (!in_array($status, $validatedStatus, true)) {
-                return response()->json([
-                    'message' => 'Invalid reaction status.',
-                ], 422);
-            }
 
             $dateTime = Carbon::now();
 
             $result = DB::transaction(function () use (
                 $post,
                 $userId,
-                $status,
+                $validated,
                 $dateTime
             ) {
 
@@ -274,7 +271,7 @@ class PostController extends Controller
                         'user_id' => $userId,
                     ],
                     [
-                        'status' => $status,
+                        'status' => $validated['status'],
                         'updated_at' => $dateTime,
                     ]
                 );
@@ -291,7 +288,8 @@ class PostController extends Controller
             report($error);
 
             return response()->json([
-                'message' => 'Unable to update post reaction.',
+                'message' => 'Post reaction failed.',
+                'error' => $error->getMessage(),
             ], 500);
         }
     }
