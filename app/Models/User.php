@@ -47,6 +47,10 @@ class User extends Authenticatable
 
     ];
 
+    public function profile(): HasMany {
+        return $this->hasMany(UserProfile::class, 'user_key', 'user_key');
+    }
+
     public function userProfile(): HasOne {
         return $this->hasOne(UserProfile::class, 'user_key', 'user_key');
     }
