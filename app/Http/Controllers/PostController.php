@@ -24,32 +24,47 @@ class PostController extends Controller
     {
         // Validate Request
         $validated = $request->validate([
+
             'title' => [
                 'required',
                 'string',
                 'max:255',
             ],
+
             'content' => [
                 'required',
                 'string',
                 'min:5',
             ],
+
             'typeId' => [
                 'required',
                 'integer',
                 'exists:post_types,id',
             ],
+
+            'newType' => [
+                'nullable',
+                'required_without:typeId',
+                'prohibited_with:typeId',
+                'string',
+                'max:20',
+                'unique:post_types,name',
+            ],
+
             'userId' => [
                 'required',
                 'integer',
                 'exists:users,id',
             ],
+
             'image' => [
                 'nullable',
                 'image',
                 'mimes:jpeg,png,jpg,gif,webp',
                 'max:2048',
             ],
+
         ]);
 
         try {
@@ -59,12 +74,16 @@ class PostController extends Controller
                 $request
             ) {
 
-                // Find Post Type
-                $postType = PostType::findOrFail(
-                    $validated['typeId']
-                );
+                if (!empty($validated['newType'])) {
+                    $postType = PostType::create([
+                        'name' => $validated['newType'],
+                    ]);
+                } else {
+                    $postType = PostType::findOrFail(
+                        $validated['typeId']
+                    );
+                }
 
-                // Create Post
                 $post = Post::create([
                     'title' => $validated['title'],
                     'content' => $validated['content'],
@@ -73,20 +92,16 @@ class PostController extends Controller
                     'user_id' => $validated['userId'],
                 ]);
 
-                // Upload Image
                 if ($request->hasFile('image')) {
 
                     $imageFile = $request->file('image');
 
-                    // Read Image Binary
                     $imageData = file_get_contents(
                         $imageFile->getRealPath()
                     );
 
-                    // Convert Binary To Base64
                     $imageDataBase64 = base64_encode($imageData);
 
-                    // Create Post Image
                     $postImage = PostImage::create([
                         'post_id' => $post->id,
                         'image_name' => $imageFile->getClientOriginalName(),
@@ -94,11 +109,11 @@ class PostController extends Controller
                     ]);
                 }
 
-                // Return Post With Relationships
                 return $post->load([
                     'postType',
                     'postImage',
                 ]);
+
             });
 
             return response()->json([
@@ -106,6 +121,7 @@ class PostController extends Controller
                 'message' => 'Post created successfully.',
                 'post' => $result,
             ], 201);
+
         } catch (Throwable $error) {
 
             report($error);
@@ -122,40 +138,18 @@ class PostController extends Controller
 
     // ==================== EDIT ====================
 
-    // public function edit(string $postId)
-    // {
-    //     try {
-
-    //         $post = Post::with('postImage')->findOrFail($postId);
-    //         if (!$post) {
-    //             return response()->json([
-    //                 'message' => 'post id false',
-    //                 'req' => $postId
-    //             ], 400);
-    //         }
-
-    //         return response()->json([
-    //             'message' => 'success',
-    //             'post' => $post
-    //         ], 200);
-    //     } catch (Throwable $error) {
-    //         report($error);
-    //         return response()->json([
-    //             'error' => '' . $error->getMessage
-    //         ], 500);
-    //     }
-    // }
-
     public function edit(int $postId): JsonResponse
     {
         try {
 
-            $post = Post::with('postImage')->findOrFail($postId);
-
             return response()->json([
                 'message' => 'success',
-                'post' => $post
+                'post' => Post::findOrFail($postId)->load([
+                    'postImage',
+                    'user'
+                ])
             ], 200);
+
         } catch (Throwable $error) {
             report($error);
             return response()->json([
@@ -174,11 +168,9 @@ class PostController extends Controller
     {
         $validated = $request->validate([
 
-            // Post information
             'title' => ['required', 'string', 'max:255'],
             'content' => ['required', 'string', 'min:5'],
 
-            // Post Type
             'typeId' => [
                 'nullable',
                 'required_without:newType',
@@ -196,14 +188,12 @@ class PostController extends Controller
                 'unique:post_types,name',
             ],
 
-            // User
             'userId' => [
                 'required',
                 'integer',
                 'exists:users,id',
             ],
 
-            // Image
             'image' => [
                 'nullable',
                 'image',
@@ -215,7 +205,6 @@ class PostController extends Controller
 
         try {
 
-            // Find Post
             $post = Post::findOrFail($postId);
 
             $result = DB::transaction(function () use (
@@ -224,28 +213,17 @@ class PostController extends Controller
                 $post
             ) {
 
-                // =========================
-                // POST TYPE
-                // =========================
-
                 if (!empty($validated['newType'])) {
 
-                    // Create New Post Type
                     $postType = PostType::create([
                         'name' => $validated['newType'],
                     ]);
                 } else {
 
-                    // Get Existing Post Type
                     $postType = PostType::findOrFail(
                         $validated['typeId']
                     );
                 }
-
-
-                // =========================
-                // UPDATE POST
-                // =========================
 
                 $post->update([
                     'title' => $validated['title'],
@@ -253,11 +231,6 @@ class PostController extends Controller
                     'type_id' => $postType->id,
                     'user_id' => $validated['userId'],
                 ]);
-
-
-                // =========================
-                // UPDATE POST IMAGE
-                // =========================
 
                 if ($request->hasFile('image')) {
 
@@ -274,15 +247,13 @@ class PostController extends Controller
                         'image_data' => $imageDataBase64,
                     ];
 
-                    // Update or Create Image
                     $post->postImage()->updateOrCreate(
-                        [],
-                        $imageValues
+                        ['post_id' => $post->id],
+                        ['image_data' => $imageDataBase64]
+
                     );
                 }
 
-
-                // Return Updated Post
                 return $post->load([
                     'postImage',
                     'postType',
@@ -294,6 +265,7 @@ class PostController extends Controller
                 'message' => 'Post updated successfully.',
                 'post' => $result,
             ], 200);
+
         } catch (Throwable $error) {
 
             report($error);
