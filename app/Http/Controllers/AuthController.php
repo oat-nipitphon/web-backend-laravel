@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Throwable;
+use Illuminate\Http\JsonResponse;
 
 use App\Models\User;
 use App\Models\UserProfile;
@@ -122,7 +123,7 @@ class AuthController extends Controller
             if (!$user) {
                 return response()->json([
                     'message' => 'login false user false',
-                    'data' => $validated['emailORusername']
+                    'data' => $validated['emailUsername']
                 ]);
             }
 
@@ -145,7 +146,10 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'User logged in successfully',
                 'token' => $token->plainTextToken,
-                'data' => $user->userProfile->userWallet
+                'user' => $user->load([
+                    'userProfile',
+                    'userWallet'
+                ])
             ], 200);
         } catch (\Throwable $error) {
             report($error);
@@ -155,33 +159,20 @@ class AuthController extends Controller
         }
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request): JsonResponse
     {
         try {
 
-            $user = $request->user();
+            $request->user()->currentAccessToken()->delete();
 
-            if (!$user) {
-                return response()->json([
-                    'message' => "UnAuthenticated"
-                ], 401);
-            }
-
-            $token = $user->currentAccessToken();
-            if (!$token) {
-                return response()->json([
-                    'message' => "No active access token"
-                ], 401);
-            }
-
-            $token->delete();
             return response()->json([
-                'message' => "Logout success"
+                'message' => 'Logout successfully',
             ], 200);
         } catch (\Throwable $error) {
-            report($error);
+
             return response()->json([
-                'error' => $error->getMessage()
+                'message' => 'Logout failed',
+                'error' => $error->getMessage(),
             ], 500);
         }
     }
@@ -237,16 +228,21 @@ class AuthController extends Controller
     public function authSanctum(Request $request)
     {
         try {
-            $user = User::with('userProfile', 'userWallet')->FindOrFail($request->user()->id);
+            $user = User::findOrFail($request->user()->id);
             if (!$user) {
                 return response()->json([
-                    'message' => 'get false',
-                    'request' => $request->user()->id
-                ], 422);
+                    'message' => 'auth sanctum false',
+                    'user' => $request->all(),
+                ], 401);
             }
+            $token = $user->createToken($user->username);
             return response()->json([
-                'message' => 'success',
-                'user' => $user
+                'message' => 'auth sanctum success',
+                'user' => $user->load([
+                    'userProfile',
+                    'userWallet'
+                ]),
+                'token' => $token->plainTextToken
             ], 200);
         } catch (Throwable $error) {
             report($error);
