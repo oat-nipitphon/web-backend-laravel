@@ -111,6 +111,9 @@ class AuthController extends Controller
         $validated = $request->validate([
             'emailUsername' => 'required|string|min:5|max:100',
             'password' => 'required|string|min:5|max:255',
+        ], [
+            'emailUsername.required' => 'email username req input false',
+            'password.required' => 'password req input false'
         ]);
 
         try {
@@ -120,41 +123,21 @@ class AuthController extends Controller
                     ->orWhere('username', $validated['emailUsername']);
             })->first();
 
-            if (!$user) {
+            if (!$user || !Hash::check($validated['password'], $user->password)) {
                 return response()->json([
-                    'message' => 'login false user false',
-                    'data' => $validated['emailUsername']
-                ]);
-            }
-
-            if (!Hash::check($validated['password'], $user->password)) {
-                return response()->json([
-                    'message' => 'login false check password',
-                    'data' => $validated['password']
+                    'message' => 'login false',
+                    'user' => $validated
                 ], 401);
             }
 
-            if ($user->userWallet->userProfile->status !== 'enable') {
-                return response()->json([
-                    'message' => "login false userProfile status not enable",
-                    'data' => $user->userProfile->status
-                ], 403);
-            }
-
-            $token = $user->createToken('auth_token');
-
             return response()->json([
-                'message' => 'User logged in successfully',
-                'token' => $token->plainTextToken,
-                'user' => $user->load([
-                    'userProfile',
-                    'userWallet'
-                ])
+                'message' => 'login success',
+                'user' => $user
             ], 200);
-        } catch (\Throwable $error) {
+        } catch (Throwable $error) {
             report($error);
             return response()->json([
-                'error' => $error->getMessage()
+                'error' => 'function login error ' . $error->getMessage()
             ], 500);
         }
     }
