@@ -38,6 +38,7 @@ class PostController extends Controller
             ],
 
             'typeId' => [
+                'nullable',
                 'required',
                 'integer',
                 'exists:post_types,id',
@@ -52,18 +53,20 @@ class PostController extends Controller
                 'unique:post_types,name',
             ],
 
-            'userId' => [
-                'required',
-                'integer',
-                'exists:users,id',
-            ],
-
-            'image' => [
+                        'image' => [
                 'nullable',
                 'image',
                 'mimes:jpeg,png,jpg,gif,webp',
                 'max:2048',
-            ],
+
+                ],
+            // 'userId' => [
+            //     'required',
+            //     'integer',
+            //     'exists:users,id',
+            // ],
+
+
 
         ]);
 
@@ -87,8 +90,8 @@ class PostController extends Controller
                 $post = Post::create([
                     'title' => $validated['title'],
                     'content' => $validated['content'],
-                    'status' => 'public',
                     'type_id' => $postType->id,
+                    'status' => 'public',
                     'user_id' => $validated['userId'],
                 ]);
 
@@ -109,10 +112,10 @@ class PostController extends Controller
                     ]);
                 }
 
-                return $post->load([
-                    'postType',
-                    'postImage',
-                ]);
+                return [
+                    'post' => $post,
+                    'postImage' => $postImage
+                ];
 
             });
 
