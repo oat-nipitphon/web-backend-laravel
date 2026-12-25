@@ -7,7 +7,7 @@ use App\Models\UserProfile;
 
 use App\Http\Controllers\UserProfileController;
 
-route::middleware('auth:sanctum')->prefix('/profile-{user_key}')->group(function () {
+route::middleware('auth:sanctum')->prefix('/profile')->group(function () {
 
     route::get('/dashboard', [UserProfileController::class, 'dashboard']);
     route::post('/update-email', [UserProfileController::class, 'updateEmail']);

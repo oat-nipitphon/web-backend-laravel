@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Auth;
 
 
 use App\Models\User;
@@ -13,6 +14,20 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserProfileController;
 
 route::middleware('auth:sanctum')->get('/user', [AuthController::class, 'authSanctum']);
+Route::middleware('auth:sanctum')->group(function () {
+
+    Route::get('/check-auth', function (Request $request) {
+
+        return response()->json([
+            'auth_id' => Auth::id(),
+            'request_id' => $request->user()?->id,
+            'user' => $request->user(),
+        ]);
+
+    });
+
+});
+
 
 route::post('/register', [AuthController::class, 'register']);
 route::post('/login', [AuthController::class, 'login']);

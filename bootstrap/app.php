@@ -15,11 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function () {
 
             Route::middleware('api')
-                ->prefix('api/')
+                ->prefix('api')
                 ->group(base_path('routes/profile.php'));
 
             Route::middleware('api')
-                ->prefix('api/post')
+                ->prefix('api')
                 ->group(base_path('routes/post.php'));
 
         },

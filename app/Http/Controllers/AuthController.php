@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Auth;
 
 use App\Models\User;
 use App\Models\UserProfile;
@@ -14,6 +15,32 @@ use App\Models\UserWallet;
 
 class AuthController extends Controller
 {
+
+    // ************************* Seesion Login Auth *******************************
+    public function authSanctum(Request $request)
+    {
+        try {
+            $user = User::findOrFail($request->user()->id);
+            if (!$user) {
+                return response()->json([
+                    'message' => 'auth sanctum false',
+                    'user' => $request->all(),
+                ], 401);
+            }
+            $token = $user->createToken('auth_token')->plainTextToken;
+            return response()->json([
+                'message' => 'auth sanctum success',
+                'user' => $user->load([
+                    'userProfile',
+                    'userWallet'
+                ]),
+                'token' => $token
+            ], 200);
+        } catch (Throwable $error) {
+            report($error);
+            return response()->json($error->getMessage(), 500);
+        }
+    }
 
     public function register(Request $request)
     {
@@ -208,31 +235,6 @@ class AuthController extends Controller
                 'error' => $e->getMessage(),
                 'data' => $validated['username']
             ], 500);
-        }
-    }
-
-    public function authSanctum(Request $request)
-    {
-        try {
-            $user = User::findOrFail($request->user()->id);
-            if (!$user) {
-                return response()->json([
-                    'message' => 'auth sanctum false',
-                    'user' => $request->all(),
-                ], 401);
-            }
-            $token = $user->createToken($user->username);
-            return response()->json([
-                'message' => 'auth sanctum success',
-                'user' => $user->load([
-                    'userProfile',
-                    'userWallet'
-                ]),
-                'token' => $token->plainTextToken
-            ], 200);
-        } catch (Throwable $error) {
-            report($error);
-            return response()->json($error->getMessage(), 500);
         }
     }
 }

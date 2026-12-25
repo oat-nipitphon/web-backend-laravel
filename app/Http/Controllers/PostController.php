@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Throwable;
 
 class PostController extends Controller
@@ -22,56 +23,38 @@ class PostController extends Controller
 
     public function create(Request $request)
     {
-        // Validate Request
         $validated = $request->validate([
 
             'title' => [
                 'required',
-                'string',
-                'max:255',
+                'string'
             ],
 
             'content' => [
                 'required',
-                'string',
-                'min:5',
+                'string'
             ],
 
             'typeId' => [
                 'nullable',
                 'required',
-                'integer',
-                'exists:post_types,id',
+                'string'
             ],
 
             'newType' => [
                 'nullable',
-                'required_without:typeId',
-                'prohibited_with:typeId',
-                'string',
-                'max:20',
-                'unique:post_types,name',
+                'required',
+                'string'
             ],
 
-                        'image' => [
+            'image' => [
                 'nullable',
                 'image',
                 'mimes:jpeg,png,jpg,gif,webp',
-                'max:2048',
-
-                ],
-            // 'userId' => [
-            //     'required',
-            //     'integer',
-            //     'exists:users,id',
-            // ],
-
-
-
+                'max:2048'
+            ],
         ]);
-
         try {
-
             $result = DB::transaction(function () use (
                 $validated,
                 $request
@@ -92,7 +75,7 @@ class PostController extends Controller
                     'content' => $validated['content'],
                     'type_id' => $postType->id,
                     'status' => 'public',
-                    'user_id' => $validated['userId'],
+                    'user_id' => $request->user()->id,
                 ]);
 
                 if ($request->hasFile('image')) {
@@ -109,14 +92,15 @@ class PostController extends Controller
                         'post_id' => $post->id,
                         'image_name' => $imageFile->getClientOriginalName(),
                         'image_data' => $imageDataBase64,
+                        'created_at' => Carbon::now()
                     ]);
                 }
 
                 return [
                     'post' => $post,
-                    'postImage' => $postImage
+                    'postImage' => $postImage,
+                    'user' => $post->user
                 ];
-
             });
 
             return response()->json([
@@ -124,7 +108,6 @@ class PostController extends Controller
                 'message' => 'Post created successfully.',
                 'post' => $result,
             ], 201);
-
         } catch (Throwable $error) {
 
             report($error);
@@ -152,7 +135,6 @@ class PostController extends Controller
                     'user'
                 ])
             ], 200);
-
         } catch (Throwable $error) {
             report($error);
             return response()->json([
@@ -167,43 +149,38 @@ class PostController extends Controller
 
     // ==================== UPDATE ====================
 
-    public function update(Request $request, string $postId)
+    public function update(Request $request, int $postId)
     {
         $validated = $request->validate([
 
-            'title' => ['required', 'string', 'max:255'],
-            'content' => ['required', 'string', 'min:5'],
+            'title' => [
+                'required',
+                'string'
+            ],
+
+            'content' => [
+                'required',
+                'string'
+            ],
 
             'typeId' => [
                 'nullable',
-                'required_without:newType',
-                'prohibited_with:newType',
-                'integer',
-                'exists:post_types,id',
+                'required',
+                'string'
             ],
 
             'newType' => [
                 'nullable',
-                'required_without:typeId',
-                'prohibited_with:typeId',
-                'string',
-                'max:20',
-                'unique:post_types,name',
-            ],
-
-            'userId' => [
                 'required',
-                'integer',
-                'exists:users,id',
+                'string'
             ],
 
             'image' => [
                 'nullable',
                 'image',
                 'mimes:jpeg,png,jpg,gif,webp',
-                'max:2048',
+                'max:2048'
             ],
-
         ]);
 
         try {
@@ -232,7 +209,7 @@ class PostController extends Controller
                     'title' => $validated['title'],
                     'content' => $validated['content'],
                     'type_id' => $postType->id,
-                    'user_id' => $validated['userId'],
+                    'user_id' => $request->user()->id,
                 ]);
 
                 if ($request->hasFile('image')) {
@@ -245,30 +222,24 @@ class PostController extends Controller
 
                     $imageDataBase64 = base64_encode($imageData);
 
-                    $imageValues = [
-                        'image_name' => $imageFile->getClientOriginalName(),
-                        'image_data' => $imageDataBase64,
-                    ];
-
                     $post->postImage()->updateOrCreate(
                         ['post_id' => $post->id],
-                        ['image_data' => $imageDataBase64]
+                        [
+                            'image_data' => $imageDataBase64,
+                            'updated_at' => Carbon::now()
+                        ]
 
                     );
                 }
 
-                return $post->load([
-                    'postImage',
-                    'postType',
-                ]);
+                return $post;
             });
 
 
             return response()->json([
                 'message' => 'Post updated successfully.',
                 'post' => $result,
-            ], 200);
-
+            ], 201);
         } catch (Throwable $error) {
 
             report($error);
