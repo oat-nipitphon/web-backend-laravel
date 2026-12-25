@@ -16,7 +16,7 @@ route::middleware('auth:sanctum')->get('/user', [AuthController::class, 'authSan
 
 route::post('/register', [AuthController::class, 'register']);
 route::post('/login', [AuthController::class, 'login']);
-route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logout']);
 
 route::post('/register/check-email', [AuthController::class, 'checkEmail']);
 Route::post('/register/check-username', [AuthController::class, 'checkUsername']);
