@@ -13,14 +13,4 @@ route::middleware('auth:sanctum')->prefix('/profile')->group(function () {
     route::post('/update-email', [UserProfileController::class, 'updateEmail']);
     route::post('/update-username', [UserProfileController::class, 'updateUsername']);
     route::post('/upload-image', [UserProfileController::class, 'uploadImage']);
-
-    // route::prefix('/{profile_id}/contact')->group(function () {
-    //     route::get('/list', function () {
-    //         return true;
-    //     });
-    //     // route::get(); Get Contacts all
-    //     // route::get(); Get Contact Sigre
-    //     // route::post(); add, edit Sigre
-    //     // route::delete(); delete Sigre
-    // });
 });
