@@ -271,17 +271,17 @@ class PostController extends Controller
         }
     }
 
-    // ==================== STORE RECOVER ====================
+    // ==================== UPDATE STATUS POST ====================
 
-    public function updatePostStatus(
-        string $postId,
-        string $status
+    public function updateStatusPost(
+        int $postId,
+        string $statusPost
     ): JsonResponse {
 
         try {
 
             // ตรวจสอบสถานะที่อนุญาต
-            if (!in_array($status, ['public', 'store', 'banned'], true)) {
+            if (!in_array($statusPost, ['public', 'store', 'banned'], true)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Invalid post status',
@@ -289,30 +289,33 @@ class PostController extends Controller
                 ], 422);
             }
 
-            $post = DB::transaction(function () use ($postId, $status) {
+            $post = DB::transaction(function () use ($postId, $statusPost) {
 
+                // lockForUpdate ป้องกันการอัพเดพ จนกว่า Transaction ปัจุบันจะทำงานสำเร็จ
                 $post = Post::lockForUpdate()->findOrFail($postId);
 
                 // ไม่ต้อง Update หากสถานะเหมือนเดิม
-                if ($post->status === $status) {
-                    return $post;
+                if ($post->status === $statusPost) {
+                    return response()->json([
+                        'message' => 'status === statusPost',
+                        'post' => $post
+                    ], 200);
                 }
 
                 $post->update([
-                    'status' => $status,
+                    'status' => $statusPost,
                 ]);
 
-                return $post->fresh();
+                // fresh ดึงข้อมูลใหม่ล่าสุด
+                return $post;
             });
 
             return response()->json([
                 'success' => true,
                 'message' => 'Post status updated successfully',
-                'data' => [
-                    'postId' => $post->id,
-                    'oldStatus' => $post->getOriginal('status'),
-                    'postStatus' => $post->status,
-                ],
+                'post' => $post,
+                'oldStatus' => $post->getOriginal('status'), // getOriginal แสดงข้อมูลเดิม
+                'postStatus' => $post->status, // แสดงข้อมูลใหม่ล่าสุด
             ], 200);
         } catch (Throwable $error) {
 
@@ -328,49 +331,33 @@ class PostController extends Controller
         }
     }
 
-    // ==================== POP LIKE ====================
+    // ==================== POST POP LIKE ====================
 
-    public function popLikePost(Request $request, string $postId)
+    public function postPopLike(int $postId, int $userId)
     {
-        $validated = $request->validate([
-            'status' => 'required|string|in:like,dislike',
-        ]);
 
         try {
 
-            // Get authenticated user
-            $userId = $request->user()->id;
-
-            // Find Post
-            $post = Post::findOrFail($postId);
-
-            $dateTime = Carbon::now();
-
-            $result = DB::transaction(function () use (
-                $post,
-                $userId,
-                $validated,
-                $dateTime
-            ) {
-
-                $postPop = PostPop::updateOrCreate(
-                    [
-                        'post_id' => $post->id,
-                        'user_id' => $userId,
-                    ],
-                    [
-                        'status' => $validated['status'],
-                        'updated_at' => $dateTime,
-                    ]
-                );
-
+            $result = DB::transaction(function () use ($postId, $userId) {
+                $postPop = PostPop::where('post_id', $postId)->where('user_id', $userId)->first();
+                if ($postPop) {
+                    $postPop->delete();
+                } else {
+                   PostPop::create([
+                    'post_id' => $postId,
+                    'user_id' => $userId,
+                    'status_pop' => true,
+                    'updated_at' => Carbon::now()
+                   ]);
+                }
                 return $postPop;
             });
 
             return response()->json([
-                'message' => 'Post reaction successfully.',
+                'message' => 'Post Pop Update Status Success.',
                 'postPop' => $result,
-            ], 200);
+            ], 201);
+
         } catch (Throwable $error) {
 
             report($error);
