@@ -271,17 +271,17 @@ class PostController extends Controller
         }
     }
 
-    // ==================== STORE RECOVER ====================
+    // ==================== UPDATE STATUS POST ====================
 
-    public function updatePostStatus(
-        string $postId,
-        string $status
+    public function updateStatusPost(
+        int $postId,
+        string $statusPost
     ): JsonResponse {
 
         try {
 
             // ตรวจสอบสถานะที่อนุญาต
-            if (!in_array($status, ['public', 'store', 'banned'], true)) {
+            if (!in_array($statusPost, ['public', 'store', 'banned'], true)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Invalid post status',
@@ -289,30 +289,33 @@ class PostController extends Controller
                 ], 422);
             }
 
-            $post = DB::transaction(function () use ($postId, $status) {
+            $post = DB::transaction(function () use ($postId, $statusPost) {
 
+                // lockForUpdate ป้องกันการอัพเดพ จนกว่า Transaction ปัจุบันจะทำงานสำเร็จ
                 $post = Post::lockForUpdate()->findOrFail($postId);
 
                 // ไม่ต้อง Update หากสถานะเหมือนเดิม
-                if ($post->status === $status) {
-                    return $post;
+                if ($post->status === $statusPost) {
+                    return response()->json([
+                        'message' => 'status === statusPost',
+                        'post' => $post
+                    ], 200);
                 }
 
                 $post->update([
-                    'status' => $status,
+                    'status' => $statusPost,
                 ]);
 
-                return $post->fresh();
+                // fresh ดึงข้อมูลใหม่ล่าสุด
+                return $post;
             });
 
             return response()->json([
                 'success' => true,
                 'message' => 'Post status updated successfully',
-                'data' => [
-                    'postId' => $post->id,
-                    'oldStatus' => $post->getOriginal('status'),
-                    'postStatus' => $post->status,
-                ],
+                'post' => $post,
+                'oldStatus' => $post->getOriginal('status'), // getOriginal แสดงข้อมูลเดิม
+                'postStatus' => $post->status, // แสดงข้อมูลใหม่ล่าสุด
             ], 200);
         } catch (Throwable $error) {
 
@@ -328,49 +331,33 @@ class PostController extends Controller
         }
     }
 
-    // ==================== POP LIKE ====================
+    // ==================== POST POP LIKE ====================
 
-    public function popLikePost(Request $request, string $postId)
+    public function postPopLike(int $postId, int $userId)
     {
-        $validated = $request->validate([
-            'status' => 'required|string|in:like,dislike',
-        ]);
 
         try {
 
-            // Get authenticated user
-            $userId = $request->user()->id;
-
-            // Find Post
-            $post = Post::findOrFail($postId);
-
-            $dateTime = Carbon::now();
-
-            $result = DB::transaction(function () use (
-                $post,
-                $userId,
-                $validated,
-                $dateTime
-            ) {
-
-                $postPop = PostPop::updateOrCreate(
-                    [
-                        'post_id' => $post->id,
+            $postPop = PostPop::where('post_id', $postId)->where('user_id', $userId)->first();
+            $result = DB::transaction(function () use ($postPop, $postId, $userId) {
+                if (!$postPop) {
+                    PostPop::create([
+                        'post_id' => $postId,
                         'user_id' => $userId,
-                    ],
-                    [
-                        'status' => $validated['status'],
-                        'updated_at' => $dateTime,
-                    ]
-                );
-
-                return $postPop;
+                        'status_pop' => true,
+                        'updated_at' => Carbon::now()
+                    ]);
+                    return true;
+                }
+                $postPop->delete();
+                return false;
             });
 
             return response()->json([
-                'message' => 'Post reaction successfully.',
-                'postPop' => $result,
-            ], 200);
+                'message' => 'Post Pop Update Status Success.',
+                'statusPop' => $result,
+            ], 201);
+
         } catch (Throwable $error) {
 
             report($error);
@@ -378,6 +365,84 @@ class PostController extends Controller
             return response()->json([
                 'message' => 'Post reaction failed.',
                 'error' => $error->getMessage(),
+            ], 500);
+        }
+    }
+
+    // =================== LIST POSTS (HOME VIEW) ==========================
+
+    public function listPosts(): JsonResponse
+    {
+        try {
+            $posts = Post::where('status', 'public')
+                ->with('postPopLike', 'postImages', 'postTypes', 'user.userProfile')
+                ->orderBy('created_at', 'desc')
+                ->get()
+                ->map(function ($post) {
+                    return $post ? [
+
+                        'id' => $post?->id,
+                        'title' => $post?->title,
+                        'content' => $post?->content,
+                        'createAt' => $post?->created_at,
+                        'updatedAt' => $post?->updated_at,
+
+                        // postTypes (BelongsTp)
+                        'postType' => $post->postType ? [
+                            'id' => $post->postType->id,
+                            'name' => $post->postType->name,
+                        ] : null,
+
+                        // postImages (HasMany)
+                        'postImage' => $post?->postImages->map(function ($postImg) {
+                            return [
+                                'id' => $postImg?->id,
+                                'imageData' => $postImg?->image_data
+                            ];
+                        }),
+
+                        // postPopLike (HasMany)
+                        'postPopLike' => $post?->postPopLike?->map(fn($row) => [
+                            'id' => $row->id,
+                            'postId' => $row->post_id,
+                            'userId' => $row->user_id,
+                            'statusPop' => $row->status_pop,
+                            'createdAt' => $row->created_at,
+                            'updatedAt' => $row->updated_at
+                        ]),
+
+                        // users (BelongsTo)
+                        'user' => $post->users ? [
+                            'id' => $post->users->id,
+                            'username' => $post->users->username,
+                            'email' => $post->users->email,
+
+                            // userProfile (HasOne)
+                            'profile' => $post->users->userProfile ? [
+                                'id' => $post->users->userProfile->id,
+                                'fullName' => $post->users->userProfile->full_name,
+                                'birthDay' => $post->users->userProfile->birth_day,
+
+                                'image' => $post->users->userProfile->profileImage ? [
+                                    'id' => $post->users->userProfile->profileImage?->id,
+                                    'binaryData' => $post->users->userProfile->profileImage?->image_data
+                                ] : null,
+
+                            ] : null,
+
+                        ] : null,
+
+                    ] : null;
+                });
+
+            return response()->json([
+                'posts' => $posts
+            ], 200);
+
+        } catch (Throwable $error) {
+            report($error);
+            return response()->json([
+                'error' => $error->getMessage()
             ], 500);
         }
     }

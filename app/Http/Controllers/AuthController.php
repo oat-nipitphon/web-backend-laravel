@@ -161,7 +161,10 @@ class AuthController extends Controller
             $token = $user->createToken('auth_token')->plainTextToken;
             return response()->json([
                 'message' => 'login success',
-                'user' => $user,
+                'user' => $user->load([
+                    'userProfile',
+                    'userWallet'
+                ]),
                 'token' => $token
             ], 200);
         } catch (Throwable $error) {
