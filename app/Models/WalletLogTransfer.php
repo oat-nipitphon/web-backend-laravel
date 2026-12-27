@@ -11,7 +11,7 @@ class WalletLogTransfer extends Model
     protected $table = 'wallet_log_transactions';
     protected $fillable = [
         'id',
-        'transaction_key',
+        'transfer_key',
         'wallet_key',
         'point',
         'type',

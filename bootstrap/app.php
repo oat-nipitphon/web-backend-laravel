@@ -22,6 +22,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->prefix('api')
                 ->group(base_path('routes/post.php'));
 
+            Route::middleware('api')
+                ->prefix('api')
+                ->group(base_path('routes/wallet.php'));
+
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

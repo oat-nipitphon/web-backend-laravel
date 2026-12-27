@@ -13,11 +13,11 @@ return new class extends Migration
     {
         Schema::create('wallet_log_transactions', function (Blueprint $table) {
             $table->id();
-            $table->string('transaction_key')->unique();
-            $table->string('wallet_key')->unique();
+            $table->string('transfer_key');
+            $table->string('wallet_key');
             $table->foreign('wallet_key')->references('wallet_key')->on('user_wallets')->onDelete('cascade');
-            $table->double('point');
-            $table->string('type');
+            $table->double('point')->nullable();
+            $table->string('type')->nullable();
             $table->text('description')->nullable();
             $table->timestamps();
         });

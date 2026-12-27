@@ -9,6 +9,10 @@ use App\Http\Controllers\WalletController;
 
 
 Route::middleware('auth:sanctum')->prefix('/wallet')->group(function () {
+
+    // =============== Get Wallet Detail ========================= //
+    Route::get('/{walletKey}', [WalletController::class, 'walletDetail']);
+
     Route::post('/point-transfer', [WalletController::class, 'pointTransfer']);
 });
 
