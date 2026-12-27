@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Models\UserWallet;
+use App\Models\WalletLogTransfer;
+
 use Throwable;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
-
-use App\Models\User;
-use App\Models\UserWallet;
-use App\Models\WalletLogTransfer;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -94,7 +95,15 @@ class WalletController extends Controller
                 $userWalletIn->save();
                 $userWalletOut->save();
 
+                $transferKey = 'TRX-'
+                    . substr($userWalletIn->wallet_key, 0, 5)
+                    . '-'
+                    . substr($userWalletOut->wallet_key, 0, 5)
+                    . '-'
+                    . Str::random(8);
+
                 $logIn = WalletLogTransfer::create([
+                    'transfer_key' => $transferKey,
                     'wallet_key' => $userWalletIn->wallet_key,
                     'point' => $point,
                     'type' => 'in',
@@ -102,6 +111,7 @@ class WalletController extends Controller
                 ]);
 
                 $logOut = WalletLogTransfer::create([
+                    'transfer_key' => $transferKey,
                     'wallet_key' => $userWalletOut->wallet_key,
                     'point' => $point,
                     'type' => 'out',
@@ -118,7 +128,6 @@ class WalletController extends Controller
                         'wallet' => $userWalletOut->fresh()
                     ]
                 ];
-
             });
 
             // ->fresh(); จะเป็น Model Instance New
@@ -128,7 +137,6 @@ class WalletController extends Controller
                 'message' => 'point transfer success',
                 'pointTransfer' => $pointTransfer
             ], 201);
-
         } catch (Throwable $error) {
             report($error);
             return response()->json([
