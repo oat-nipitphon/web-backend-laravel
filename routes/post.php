@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 
 route::middleware('auth:sanctum')->prefix('/post')->group(function () {
+
     Route::post('/create', [PostController::class, 'create']);
     Route::get('/edit/{postId}', [PostController::class, 'edit']);
     Route::patch('/update/{postId}', [PostController::class, 'update']);
@@ -18,4 +19,7 @@ route::middleware('auth:sanctum')->prefix('/post')->group(function () {
         PostController::class,
         'postPopLike'
     ]);
+
+
+
 });

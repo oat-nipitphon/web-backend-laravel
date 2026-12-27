@@ -393,24 +393,13 @@ class PostController extends Controller
                             'name' => $post->postType->name,
                         ] : null,
 
-                        // users (BelongsTo)
-                        'user' => $post->users ? [
-                            'id' => $post->users->id,
-                            'username' => $post->users->username,
-                            'email' => $post->users->email,
-
-                            // userProfile (HasOne)
-                            'userProfile' => $post->users->userProfile ? [
-                                'id' => $post->users->userProfile->id,
-                                'fullName' => $post->users->userProfile->full_name,
-                                'birthDay' => $post->users->userProfile->birth_day,
-                                'profileImage' => $post->users->userProfile->profileImage ? [
-                                    'id' => $post->users->userProfile->profileImage?->id,
-                                    'imageData' => $post->users->userProfile->profileImage?->image_data
-                                ] : null,
-                            ] : null,
-
-                        ] : null,
+                        // postImages (HasMany)
+                        'postImage' => $post?->postImages->map(function ($postImg) {
+                            return [
+                                'id' => $postImg?->id,
+                                'imageData' => $postImg?->image_data
+                            ];
+                        }),
 
                         // postPopLike (HasMany)
                         'postPopLike' => $post?->postPopLike?->map(fn($row) => [
@@ -422,13 +411,26 @@ class PostController extends Controller
                             'updatedAt' => $row->updated_at
                         ]),
 
-                        // postImages (HasMany)
-                        'postImage' => $post?->postImages->map(function ($postImg) {
-                            return [
-                                'id' => $postImg?->id,
-                                'imageData' => $postImg?->image_data
-                            ];
-                        }),
+                        // users (BelongsTo)
+                        'user' => $post->users ? [
+                            'id' => $post->users->id,
+                            'username' => $post->users->username,
+                            'email' => $post->users->email,
+
+                            // userProfile (HasOne)
+                            'profile' => $post->users->userProfile ? [
+                                'id' => $post->users->userProfile->id,
+                                'fullName' => $post->users->userProfile->full_name,
+                                'birthDay' => $post->users->userProfile->birth_day,
+
+                                'image' => $post->users->userProfile->profileImage ? [
+                                    'id' => $post->users->userProfile->profileImage?->id,
+                                    'binaryData' => $post->users->userProfile->profileImage?->image_data
+                                ] : null,
+
+                            ] : null,
+
+                        ] : null,
 
                     ] : null;
                 });
