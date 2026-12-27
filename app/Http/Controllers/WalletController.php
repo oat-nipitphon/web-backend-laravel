@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 use App\Models\UserWallet;
 use App\Models\WalletLogTransfer;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class WalletController extends Controller
 {
@@ -20,69 +22,113 @@ class WalletController extends Controller
     public function pointTransfer(Request $request): JsonResponse
     {
 
-        $validated = $request([
-            'walletKeyIn',
-            'walletKeyOut',
-            'point',
-            'description'
+        $validated = $request->validate([
+            'walletKeyIn' => [
+                'required',
+                'string',
+                'exists:user_wallets,wallet_key',
+                'different:walletKeyOut',
+            ],
+
+            'walletKeyOut' => [
+                'required',
+                'string',
+                'exists:user_wallets,wallet_key',
+            ],
+
+            'point' => [
+                'required',
+                'integer',
+                'min:1',
+            ],
+
+            'description' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
         ]);
 
         try {
 
-            $userWalletIn = UserWallet::where('wallet_key', $validated['walletKeyIn'])
-                ->select('point', 'user_key', 'wallet_key')->first();
-
-            $userWalletOut = UserWallet::where('wallet_key', $validated['walletKeyOut'])
-                ->select('point')->first();
-
             $pointTransfer = DB::transaction(function () use (
-                $userWalletIn,
-                $userWalletOut,
                 $validated,
             ) {
-                $userWalletIn->increment('point', $validated['point']);
-                $userWalletOut->decrement('point', $validated['point']);
 
-                $logTransfer = [];
-                $counterLogs = [
-                    $userWalletIn,
-                    $userWalletOut,
+                $point = (int) $validated['point'];
+
+                $wallets = UserWallet::whereIn('wallet_key', [
+                    $validated['walletKeyIn'],
+                    $validated['walletKeyOut'],
+                ])
+                    ->orderBy('wallet_key')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('wallet_key');
+
+                $userWalletIn = $wallets->get(
+                    $validated['walletKeyIn']
+                );
+
+                $userWalletOut = $wallets->get(
+                    $validated['walletKeyOut']
+                );
+
+                if (!$userWalletIn || !$userWalletOut) {
+                    throw new ModelNotFoundException(
+                        'Wallet not found.'
+                    );
+                }
+
+                if ($userWalletOut->point < $point) {
+                    throw ValidationException::withMessages([
+                        'point' => [
+                            'Insufficient  point balance.'
+                        ]
+                    ]);
+                }
+
+                $userWalletIn->point += $point;
+                $userWalletOut->point -= $point;
+
+                $userWalletIn->save();
+                $userWalletOut->save();
+
+                $logIn = WalletLogTransfer::create([
+                    'wallet_key' => $userWalletIn->wallet_key,
+                    'point' => $point,
+                    'type' => 'in',
+                    'description' => $validated['description'] ?? null
+                ]);
+
+                $logOut = WalletLogTransfer::create([
+                    'wallet_key' => $userWalletOut->wallet_key,
+                    'point' => $point,
+                    'type' => 'out',
+                    'description' => $validated['description'] ?? null
+                ]);
+
+                return [
+                    'walletIn' => [
+                        'log' => $logIn,
+                        'wallet' => $userWalletIn->fresh()
+                    ],
+                    'walletOut' => [
+                        'log' => $logOut,
+                        'wallet' => $userWalletOut->fresh()
+                    ]
                 ];
-                foreach ($counterLogs as $log) {
-                    if ($log->userWalletIn) {
-                        $logTransfer[] = WalletLogTransfer::updateOrCreate(
-                            [
-                                'wallet_key' => $log->userWalletIn->wallet_key
-                            ],
-                            [
-                                'point' => $validated['point'],
-                                'type' => 'in',
-                                'description' => $validated['description']
-                            ]
-                        );
-                    } else if ($log->userWalletOut) {
-                        $logTransfer[] = WalletLogTransfer::updateOrCreate(
-                            [
-                                'wallet_key' => $log->userWalletOut->wallet_key
-                            ],
-                            [
-                                'point' => $validated['point'],
-                                'type' => 'out',
-                                'description' => $validated['description']
-                            ]
-                        );
-                    } else {
-                        $logTransfer[] = null;
-                    }
-                };
 
-                return $logTransfer;
             });
+
+            // ->fresh(); จะเป็น Model Instance New
+            // ->refresh(); จะถูกโหลดข้อมูลล่าสุดจาก Database
 
             return response()->json([
                 'message' => 'point transfer success',
                 'pointTransfer' => $pointTransfer
             ], 201);
+
         } catch (Throwable $error) {
             report($error);
             return response()->json([
