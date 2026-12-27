@@ -11,6 +11,7 @@ use App\Models\UserProfile;
 use App\Models\UserStatus;
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PostController;
 use App\Http\Controllers\UserProfileController;
 
 route::middleware('auth:sanctum')->get('/user', [AuthController::class, 'authSanctum']);
@@ -49,4 +50,7 @@ route::get('/user-status', function (Request $request) {
     };
 });
 
+route::middleware('auth:sanctum')->prefix('/home')->group(function () {
+    route::get('/posts', [PostController::class, 'listPosts']);
+});
 

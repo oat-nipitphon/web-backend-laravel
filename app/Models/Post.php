@@ -23,6 +23,8 @@ class Post extends Model
         'status', //'public','store','banned'
         'type_id',
         'user_id',
+        'created_at',
+        'updated_at'
     ];
 
     public function postTypes(): BelongsTo {
@@ -31,6 +33,10 @@ class Post extends Model
 
     public function user(): HasOne {
         return $this->hasOne(User::class, 'id', 'user_id');
+    }
+
+    public function users(): BelongsTo {
+        return $this->belongsTo(User::class, 'user_id', 'id');
     }
 
     public function postImage(): HasOne {
@@ -43,6 +49,10 @@ class Post extends Model
 
     public function postPopLike(): HasMany {
         return $this->hasMany(PostPop::class, 'post_id', 'id');
+    }
+
+    public function postPopLikes(): BelongsTo {
+        return $this->belongsTo(PostPop::class, 'post_id', 'id');
     }
 
 }

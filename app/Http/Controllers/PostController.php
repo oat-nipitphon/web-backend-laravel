@@ -338,24 +338,24 @@ class PostController extends Controller
 
         try {
 
-            $result = DB::transaction(function () use ($postId, $userId) {
-                $postPop = PostPop::where('post_id', $postId)->where('user_id', $userId)->first();
-                if ($postPop) {
-                    $postPop->delete();
-                } else {
-                   PostPop::create([
-                    'post_id' => $postId,
-                    'user_id' => $userId,
-                    'status_pop' => true,
-                    'updated_at' => Carbon::now()
-                   ]);
+            $postPop = PostPop::where('post_id', $postId)->where('user_id', $userId)->first();
+            $result = DB::transaction(function () use ($postPop, $postId, $userId) {
+                if (!$postPop) {
+                    PostPop::create([
+                        'post_id' => $postId,
+                        'user_id' => $userId,
+                        'status_pop' => true,
+                        'updated_at' => Carbon::now()
+                    ]);
+                    return true;
                 }
-                return $postPop;
+                $postPop->delete();
+                return false;
             });
 
             return response()->json([
                 'message' => 'Post Pop Update Status Success.',
-                'postPop' => $result,
+                'statusPop' => $result,
             ], 201);
 
         } catch (Throwable $error) {
@@ -365,6 +365,82 @@ class PostController extends Controller
             return response()->json([
                 'message' => 'Post reaction failed.',
                 'error' => $error->getMessage(),
+            ], 500);
+        }
+    }
+
+    // =================== LIST POSTS (HOME VIEW) ==========================
+
+    public function listPosts(): JsonResponse
+    {
+        try {
+            $posts = Post::where('status', 'public')
+                ->with('postPopLike', 'postImages', 'postTypes', 'user.userProfile')
+                ->orderBy('created_at', 'desc')
+                ->get()
+                ->map(function ($post) {
+                    return $post ? [
+
+                        'id' => $post?->id,
+                        'title' => $post?->title,
+                        'content' => $post?->content,
+                        'createAt' => $post?->created_at,
+                        'updatedAt' => $post?->updated_at,
+
+                        // postTypes (BelongsTp)
+                        'postType' => $post->postType ? [
+                            'id' => $post->postType->id,
+                            'name' => $post->postType->name,
+                        ] : null,
+
+                        // users (BelongsTo)
+                        'user' => $post->users ? [
+                            'id' => $post->users->id,
+                            'username' => $post->users->username,
+                            'email' => $post->users->email,
+
+                            // userProfile (HasOne)
+                            'userProfile' => $post->users->userProfile ? [
+                                'id' => $post->users->userProfile->id,
+                                'fullName' => $post->users->userProfile->full_name,
+                                'birthDay' => $post->users->userProfile->birth_day,
+                                'profileImage' => $post->users->userProfile->profileImage ? [
+                                    'id' => $post->users->userProfile->profileImage?->id,
+                                    'imageData' => $post->users->userProfile->profileImage?->image_data
+                                ] : null,
+                            ] : null,
+
+                        ] : null,
+
+                        // postPopLike (HasMany)
+                        'postPopLike' => $post?->postPopLike?->map(fn($row) => [
+                            'id' => $row->id,
+                            'postId' => $row->post_id,
+                            'userId' => $row->user_id,
+                            'statusPop' => $row->status_pop,
+                            'createdAt' => $row->created_at,
+                            'updatedAt' => $row->updated_at
+                        ]),
+
+                        // postImages (HasMany)
+                        'postImage' => $post?->postImages->map(function ($postImg) {
+                            return [
+                                'id' => $postImg?->id,
+                                'imageData' => $postImg?->image_data
+                            ];
+                        }),
+
+                    ] : null;
+                });
+
+            return response()->json([
+                'posts' => $posts
+            ], 200);
+
+        } catch (Throwable $error) {
+            report($error);
+            return response()->json([
+                'error' => $error->getMessage()
             ], 500);
         }
     }
