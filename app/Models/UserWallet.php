@@ -35,4 +35,9 @@ class UserWallet extends Model
     {
         return $this->hasOne(UserProfile::class, 'user_key', 'user_key');
     }
+
+    public function logTransaction() : HasMany {
+        return $this->hasMany(WalletLogTransfer::class, 'wallet_key', 'wallet_key');
+    }
+
 }
