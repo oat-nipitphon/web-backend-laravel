@@ -38,4 +38,8 @@ class UserProfile extends Model
         return $this->hasOne(ProfileImage::class, 'profile_id', 'id');
     }
 
+    public function profileContacts () : HasMany {
+        return $this->hasMany(ProfileContact::class, 'profile_id', 'id');
+    }
+
 }
