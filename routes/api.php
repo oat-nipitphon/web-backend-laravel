@@ -14,30 +14,17 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\UserProfileController;
 
-route::middleware('auth:sanctum')->get('/user', [AuthController::class, 'authSanctum']);
-Route::middleware('auth:sanctum')->group(function () {
-
-    Route::get('/check-auth', function (Request $request) {
-
-        return response()->json([
-            'auth_id' => Auth::id(),
-            'request_id' => $request->user()?->id,
-            'user' => $request->user(),
-        ]);
-
-    });
-
-});
+Route::middleware('auth:sanctum')->get('/user', [AuthController::class, 'authSanctum']);
 
 
-route::post('/register', [AuthController::class, 'register']);
-route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
 Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logout']);
 
-route::post('/register/check-email', [AuthController::class, 'checkEmail']);
+Route::post('/register/check-email', [AuthController::class, 'checkEmail']);
 Route::post('/register/check-username', [AuthController::class, 'checkUsername']);
 Route::post('/reset-password', [AuthController::class, 'resetPassword']);
-route::get('/user-status', function (Request $request) {
+Route::get('/user-status', function (Request $request) {
     try {
         return response()->json([
             'userStatus' => UserStatus::all()
@@ -50,7 +37,7 @@ route::get('/user-status', function (Request $request) {
     };
 });
 
-route::middleware('auth:sanctum')->prefix('/home')->group(function () {
-    route::get('/posts', [PostController::class, 'listPosts']);
+Route::middleware('auth:sanctum')->prefix('/member')->group(function () {
+    Route::get('/posts', [PostController::class, 'listPosts']);
 });
 
