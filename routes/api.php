@@ -2,55 +2,33 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Auth;
-
-
-use App\Models\User;
-use App\Models\UserProfile;
-use App\Models\UserStatus;
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PostController;
-use App\Http\Controllers\UserProfileController;
 
-route::middleware('auth:sanctum')->get('/user', [AuthController::class, 'authSanctum']);
-Route::middleware('auth:sanctum')->group(function () {
+use App\Http\Controllers\ManagerRewardController;
+use App\Http\Controllers\ManagerPostController;
+use App\Http\Controllers\ManagerAccountController;
 
-    Route::get('/check-auth', function (Request $request) {
-
-        return response()->json([
-            'auth_id' => Auth::id(),
-            'request_id' => $request->user()?->id,
-            'user' => $request->user(),
-        ]);
-
-    });
-
-});
+Route::middleware('auth:sanctum')->get('/user', [AuthController::class, 'authSanctum']);
 
 
-route::post('/register', [AuthController::class, 'register']);
-route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
 Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logout']);
 
-route::post('/register/check-email', [AuthController::class, 'checkEmail']);
+Route::post('/register/check-email', [AuthController::class, 'checkEmail']);
 Route::post('/register/check-username', [AuthController::class, 'checkUsername']);
 Route::post('/reset-password', [AuthController::class, 'resetPassword']);
-route::get('/user-status', function (Request $request) {
-    try {
-        return response()->json([
-            'userStatus' => UserStatus::all()
-        ], 200);
-    } catch (Throwable $error) {
-        report($error);
-        return response()->json([
-            'message' => 'Function error' .$error->getMessage()
-        ], 500);
-    };
+Route::get('/user-status', [AuthController::class, 'getUserStatus']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/posts', [PostController::class, 'listPosts']);
 });
 
-route::middleware('auth:sanctum')->prefix('/home')->group(function () {
-    route::get('/posts', [PostController::class, 'listPosts']);
+Route::middleware('auth:sanctum')->prefix('/manager')->group(function () {
+    Route::apiResource('/reward', ManagerRewardController::class);
+    Route::apiResource('/post', ManagerPostController::class);
+    Route::apiResource('/account', ManagerAccountController::class);
 });
 

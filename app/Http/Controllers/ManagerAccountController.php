@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Throwable;
+use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
+
+
+class ManagerAccountController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        //
+        try {
+        } catch (Throwable $error) {
+            report($error);
+            return response()->json([
+                'message' => $error->getMessage(),
+                'line' => $error->getLine()
+            ], 500);
+        }
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        //
+        try {
+        } catch (Throwable $error) {
+            report($error);
+            return response()->json([
+                'message' => $error->getMessage(),
+                'line' => $error->getLine()
+            ], 500);
+        }
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(string $id)
+    {
+        //
+        try {
+        } catch (Throwable $error) {
+            report($error);
+            return response()->json([
+                'message' => $error->getMessage(),
+                'line' => $error->getLine()
+            ], 500);
+        }
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, string $id)
+    {
+        //
+        try {
+        } catch (Throwable $error) {
+            report($error);
+            return response()->json([
+                'message' => $error->getMessage(),
+                'line' => $error->getLine()
+            ], 500);
+        }
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(string $id)
+    {
+        //
+        try {
+        } catch (Throwable $error) {
+            report($error);
+            return response()->json([
+                'message' => $error->getMessage(),
+                'line' => $error->getLine()
+            ], 500);
+        }
+    }
+}
