@@ -15,8 +15,8 @@ return new class extends Migration
         Schema::create('profile_contacts', function (Blueprint $table) {
             $table->id();
             $table->foreignId('profile_id')->constrained('user_profiles')->onDelete('cascade');
-            $table->string('detail', 50);
-            $table->string('link')->default('');
+            $table->string('detail', 50)->nullable();
+            $table->string('link')->nullable();
             $table->binary('icon_data')->nullable();
             $table->timestamps();
 

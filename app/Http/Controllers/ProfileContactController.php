@@ -6,6 +6,7 @@ use App\Models\ProfileContact;
 
 use Throwable;
 use Carbon\Carbon;
+use RuntimeException;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,8 @@ class ProfileContactController extends Controller
         } catch (Throwable $error) {
             report($error);
             return response()->json([
-                'error' => $error->getMessage()
+                'error' => $error->getMessage(),
+                'line' => $error->getLine()
             ], 500);
         }
     }
@@ -36,55 +38,74 @@ class ProfileContactController extends Controller
 
     public function addContact(Request $request)
     {
+
         $validated = $request->validate([
-            'profileId' => 'required|integer',
-            'detail' => 'nullable|string',
-            'link' => 'nullable|string',
-            'iconData' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120'
+            'contacts' => 'required|array|min:1',
+            'contacts.*.detail' => 'nullable|string',
+            'contacts.*.link' => 'nullable|string',
+            'contacts.*.image' => 'nullable|image|mimes:jpeg,png,jpg,gif'
         ]);
+
         try {
 
             $profileId = Auth::user()->userProfile->id;
-
-            $iconBase64 = null;
-            if ($request->hasFile('iconData')) {
-                $iconFile = $request->file('iconData');
-                $iconData = file_get_contents($iconFile->getRealPath());
-                $iconBase64 = base64_encode($iconData);
+            if (!$profileId) {
+                return response()->json([
+                    'message' => 'profileId false'
+                ], 404);
             }
 
-            $contact = ProfileContact::create([
-                'profile_id' => $profileId,
-                'detail' => $validated['detail'],
-                'link' => $validated['link'],
-                'icon_data' => $iconBase64
-            ]);
+            $contacts = DB::transaction(function () use ($validated, $request, $profileId) {
+                $loopContacts = [];
+                foreach ($validated['contacts'] as $index => $contact) {
+                    $iconBase64 = null;
+                    if ($request->hasFile("contacts.{$index}.image")) {
+                        $iconFile = $request->file("contacts.{$index}.image");
+                        $iconBase64 = base64_encode(file_get_contents($iconFile->getRealPath()));
+                    }
+                    $profileContact = new ProfileContact();
+                    $profileContact->profile_id = $profileId;
+                    $profileContact->detail = $contact['detail'] ?? null;
+                    $profileContact->link = $contact['link'] ?? null;
+                    $profileContact->icon_data = $iconBase64;
+
+                    if (!$profileContact->save()) {
+                        throw new RuntimeException('Save contact false.');
+                    }
+                    $loopContacts[] = $profileContact;
+                }
+                return $loopContacts;
+            });
 
             return response()->json([
                 'message' => 'add contact success',
-                'contact' => $contact
-            ]);
+                'loop' => count($contacts),
+                'contacts' => $contacts
+            ], 201);
         } catch (Throwable $error) {
             report($error);
             return response()->json([
-                'error' => $error->getMessage()
+                'error' => $error->getMessage(),
+                'line' => $error->getLine()
             ], 500);
         }
     }
 
     // ==================== EDIT CONTACTS ================= //
 
-    public function editContact(int $contactId)
+    public function editContact(Request $request, int $contactId): JsonResponse|array
     {
         try {
-            $contact = ProfileContact::findOrFail($contactId);
 
+            $profileId = Auth::user()->userProfile->id;
+
+            $contact = ProfileContact::where('profile_id', $profileId)->findOrFail($contactId);
             if (!$contact) {
                 return response()->json([
-                    'message' => 'false',
-                    'contact' => $contact
-                ], 401);
+                    'message' => 'edit contact false'
+                ], 404);
             }
+
             return response()->json([
                 'message' => 'success',
                 'contact' => $contact
@@ -92,62 +113,96 @@ class ProfileContactController extends Controller
         } catch (Throwable $error) {
             report($error);
             return response()->json([
-                'error' => $error->getMessage()
+                'error' => $error->getMessage(),
+                'line' => $error->getLine()
             ], 500);
         }
     }
 
     // ==================== UPDATE CONTACTS ================= //
 
-    public function updateContact(Request $request, int $id)
+    public function updateContact(Request $request, int $contactId): JsonResponse|array
     {
+
         $validated = $request->validate([
-            'detail' => 'nullable|string',
-            'link' => 'nullable|string',
-            'iconData' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120'
+            'detail' => 'sometimes|nullable|string',
+            'link' => 'sometimes|nullable|string',
+            'image' => 'sometimes|nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
+            'removeImage' => 'somtimes|nullable|boolean'
         ]);
+
         try {
-            $iconBase64 = null;
-            $contact = ProfileContact::findOrFail($id);
-            if ($request->hasFile('iconData')) {
-                $iconFile = $request->file('iconData');
-                $iconData = file_get_contents($iconFile->getRealPath());
-                $iconBase64 = base64_encode($iconData);
+
+            $profileId = Auth::user()->userProfile->id;
+            if (!$profileId) {
+                return response()->json([
+                    'message' => 'profile id not found.'
+                ], 404);
             }
-            $contact->updateOrCreate(
-                [
-                    'id' => $id
-                ],
-                [
-                    'detail' => $validated['detail'],
-                    'link' => $validated['link'],
-                    'iconData' => $iconBase64
-                ]
-            );
+
+            $contact = ProfileContact::where('profile_id', $profileId)->findOrFail($contactId);
+
+            DB::transaction(function () use (
+                $request,
+                $validated,
+                $contact,
+            ) {
+
+                if (array_key_exists('detail', $validated)) {
+                    $contact->detail = $validated['detail'];
+                }
+
+                if (array_key_exists('link', $validated)) {
+                    $contact->link = $validated['link'];
+                }
+
+                if ($request->boolean('removeImage')) {
+                    $contact->icon_data = null;
+                }
+
+                if ($request->hasFile('image')) {
+                    $imageFile = $request->file('image');
+                    $contact->icon_data = base64_encode(file_get_contents($imageFile->getRealPath()));
+                }
+
+                $contact->save();
+            });
+
+            return response()->json([
+                'message' => 'update contact success',
+                'contacts' => null
+            ], 201);
         } catch (Throwable $error) {
             report($error);
             return response()->json([
-                'error' => $error->getMessage()
+                'error' => $error->getMessage(),
+                'line' => $error->getLine()
             ], 500);
         }
     }
 
     // ==================== DELETE CONTACTS ================= //
 
-    public function deleteContact(int $contactId)
+    public function deleteContact(Request $request, int $contactId)
     {
         try {
-            $contact = ProfileContact::findOrFail($contactId);
-            if ($contact) {
-                $contact->delete();
+            $contact = ProfileContact::where('profile_id', Auth::user()->userProfile->id)->findOrFail($contactId);
+
+            if (!$contact) {
+                return response()->json([
+                    'message' => 'delete contact not found.'
+                ], 404);
             }
-            return response()->json([
-                'message' => 'success'
-            ], 200);
+
+            DB::beginTransaction();
+            $contact->delete();
+            DB::commit();
         } catch (Throwable $error) {
+            DB::rollBack();
             report($error);
             return response()->json([
-                'error' => $error->getMessage()
+                'error' => $error->getMessage(),
+                'line' => $error->getLine()
             ], 500);
         }
     }
