@@ -22,7 +22,7 @@ class ManagerReward extends Model
         'name',
         'point',
         'amount',
-        'status',
+        'status', // 'active', 'not_active', 'pending'
         'created_at',
         'updated_at'
     ];
