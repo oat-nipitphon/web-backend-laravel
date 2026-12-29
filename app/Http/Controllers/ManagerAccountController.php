@@ -9,9 +9,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 
+use App\Models\ManagerAccount;
+use App\Models\ManagerAccountProfile;
+use App\Models\ManagerAccountImage;
+use App\Models\ManagerAccountWallet;
+
+
 
 class ManagerAccountController extends Controller
 {
+
     /**
      * Display a listing of the resource.
      */
