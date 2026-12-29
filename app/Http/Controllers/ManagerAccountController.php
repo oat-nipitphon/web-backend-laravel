@@ -73,7 +73,24 @@ class ManagerAccountController extends Controller
     public function update(Request $request, string $id)
     {
         //
+        $validated = $request->validate([
+            'status' => 'sometimes|string'
+        ]);
         try {
+
+            $profile = ManagerAccountProfile::findOrFail($id);
+
+            $result = DB::transaction(function () use ($profile, $validated) {
+                $profile->update([
+                    'status' => $validated['status']
+                ]);
+                return $profile->fresh();
+            });
+
+            return response()->json([
+                'message' => 'success',
+                'profileStatus' => $result->status
+            ], 201);
         } catch (Throwable $error) {
             report($error);
             return response()->json([

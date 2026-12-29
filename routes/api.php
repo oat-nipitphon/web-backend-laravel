@@ -28,7 +28,7 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 Route::middleware('auth:sanctum')->prefix('/manager')->group(function () {
-    Route::patch('/account-profile/{profileId}/update-status/{status}', [ManagerController::class, 'updateStatusAccountProfile']);
+
     Route::apiResource('/reward', ManagerRewardController::class);
     Route::apiResource('/post', ManagerPostController::class);
     Route::apiResource('/account', ManagerAccountController::class);
