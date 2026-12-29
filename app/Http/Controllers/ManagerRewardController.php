@@ -57,25 +57,23 @@ class ManagerRewardController extends Controller
             'status' => 'sometimes|nullable|string',
 
             'image' => 'sometimes|nullable|image|mimes:jpeg,jpg,png,gif|max:5120',
-            'imageUrl' => 'sometiems|nullable|string'
+            'imageUrl' => 'sometimes|nullable|string|url|max:2048',
         ]);
         try {
 
             $reward = DB::transaction(function () use ($request, $validated) {
 
-                $reward = new ManagerReward;
-
-                $reward->name = $validated['name'];
-                $reward->point = $validated['point'];
-                $reward->amount = $validated['amount'] ?? null;
-                $reward->status = $validated['status'] ?? null;
+                $reward = ManagerReward::create([
+                    'name' => $validated['name'],
+                    'point' => $validated['point'],
+                    'amount' => $validated['amount'] ?? null,
+                    'status' => $validated['status'] ?? null,
+                ]);
 
                 if ($request->hasFile('image')) {
                     $imageFile = $request->file('image');
                     $imageBase64 = base64_encode(file_get_contents($imageFile->getRealPath()));
-
                     $reward->rewardImage()->create([
-                        'reward_id' => $reward->id,
                         'image_data' => $imageBase64,
                         'image_url' => $validated['imageUrl'] ?? null
                     ]);
@@ -138,9 +136,8 @@ class ManagerRewardController extends Controller
             'status' => 'sometimes|nullable|string',
 
             'image' => 'sometimes|nullable|image|mimes:jpeg,jpg,png,gif|max:5120',
-            'imageUrl' => 'sometiems|nullable|string'
+            'imageUrl' => 'sometimes|nullable|string|url|max:2048',
         ]);
-
         try {
 
             $reward = ManagerReward::findOrFail($id);
@@ -152,19 +149,26 @@ class ManagerRewardController extends Controller
             }
 
             $result = DB::transaction(function () use ($reward, $validated, $request) {
-                $reward->name = $validated['name'];
-                $reward->point = $validated['point'];
-                $reward->amount = $validated['amount'] ?? null;
-                $reward->status = $validated['status'] ?? null;
+
+                $reward->update([
+                    'name' => $validated['name'],
+                    'point' => $validated['point'],
+                    'amount' => $validated['amount'] ?? null,
+                    'status' => $validated['status'] ?? null,
+                ]);
 
                 if ($request->hasFile('image')) {
                     $imageFile = $request->file('image');
                     $imageBase64 = base64_encode(file_get_contents($imageFile->getRealPath()));
-                    $reward->rewardImage()->create([
-                        'reward_id' => $reward->id,
-                        'image_data' => $imageBase64,
-                        'image_url' => $validated['imageUrl'] ?? null
-                    ]);
+                    $reward->rewardImage()->updateOrCreate(
+                        [
+                            'reward_id' => $reward->id
+                        ],
+                        [
+                            'image_data' => $imageBase64,
+                            'image_url' => $validated['imageUrl']
+                        ]
+                    );
                 }
 
                 return $reward->load('rewardImage');

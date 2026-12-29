@@ -16,38 +16,12 @@ use App\Models\ManagerAccountWallet;
 
 class ManagerController extends Controller
 {
-
-    public function updateStatusAccountProfile(string $profileId, string $status)
-    {
-        try {
-
-            $accountProfile = ManagerAccountProfile::findOrFail($profileId);
-
-            $result = DB::transaction(function () use ($accountProfile, $status) {
-                $accountProfile->update([
-                    'status' => $status
-                ]);
-                return $accountProfile->fresh();
-            });
-
-            return response()->json([
-                'message' => 'success',
-                'accountProfileStatus' => $result->status
-            ], 201);
-        } catch (Throwable $error) {
-            report($error);
-            return response()->json([
-                'message' => $error->getMessage(),
-                'line' => $error->getLine()
-            ], 500);
-        }
-    }
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        //
+        // Report
     }
 
     /**
