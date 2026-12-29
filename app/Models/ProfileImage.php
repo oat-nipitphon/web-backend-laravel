@@ -13,7 +13,7 @@ class ProfileImage extends Model
     //
     use HasFactory, HasApiTokens, Notifiable;
 
-
+    protected $table = 'profile_images';
     protected $filable = [
         'id',
         'image_path',

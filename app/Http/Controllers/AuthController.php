@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 
 use App\Models\User;
 use App\Models\UserProfile;
+use App\Models\UserStatus;
 use App\Models\UserWallet;
 
 class AuthController extends Controller
@@ -237,6 +238,25 @@ class AuthController extends Controller
             return response()->json([
                 'error' => $e->getMessage(),
                 'data' => $validated['username']
+            ], 500);
+        }
+    }
+
+    public function getUserStatus(): JsonResponse
+    {
+        try {
+
+            $userStatus = UserStatus::all();
+
+            return response()->json([
+                'message' => 'get user status success',
+                'userStatus' => $userStatus
+            ], 200);
+        } catch (Throwable $error) {
+            report($error);
+            return response()->json([
+                'errorMessage' => $error->getMessage(),
+                'errorLine' => $error->getLine()
             ], 500);
         }
     }
