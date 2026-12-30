@@ -21,6 +21,8 @@ class PostController extends Controller
 {
     // ==================== CREATE ====================
 
+
+
     public function create(Request $request)
     {
         $validated = $request->validate([
@@ -357,7 +359,6 @@ class PostController extends Controller
                 'message' => 'Post Pop Update Status Success.',
                 'statusPop' => $result,
             ], 201);
-
         } catch (Throwable $error) {
 
             report($error);
@@ -438,7 +439,6 @@ class PostController extends Controller
             return response()->json([
                 'posts' => $posts
             ], 200);
-
         } catch (Throwable $error) {
             report($error);
             return response()->json([

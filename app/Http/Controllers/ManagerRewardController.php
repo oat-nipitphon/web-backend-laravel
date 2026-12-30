@@ -20,21 +20,47 @@ class ManagerRewardController extends Controller
      */
     public function index(): JsonResponse
     {
-        //
+        // Table Manager Report Reward Status Active
         try {
 
-            $rewards = ManagerReward::all();
+            $rewards = ManagerReward::with(
+                'rewardImage',
+            )->where('status', 'active')
+                ->get()
+                ->map(function ($reward) {
 
-            if (!$rewards) {
-                return response()->json([
-                    'message' => 'get reward false'
-                ], 404);
-            }
+                    $imgRow = $reward?->rewardImage;
+
+                    return [
+                        'id' => $reward?->id,
+                        'name' => $reward?->name,
+                        'point' => $reward?->point,
+                        'amount' => $reward?->amount,
+                        'status' => $reward?->status,
+                        'createdAt' => $reward?->created_at,
+                        'updatedAt' => $reward?->updated_at,
+
+                        'image' => $imgRow ? [
+                            'id' => $imgRow?->id,
+                            'imageData' => $imgRow?->imageData,
+                            'createdAt' => $imgRow?->created_at,
+                            'updatedAt' => $imgRow?->updated_at,
+                        ] : null,
+                    ];
+                });
+
+                if ($rewards->isEmpty()) {
+                    return response()->json([
+                        'message' => 'get reward not found.',
+                        'rewards' => null
+                    ], 404);
+                }
 
             return response()->json([
                 'message' => 'get reward success',
-                'reward' => $rewards ?? null
+                'rewards' => $rewards
             ], 200);
+
         } catch (Throwable $error) {
             report($error);
             return response()->json([

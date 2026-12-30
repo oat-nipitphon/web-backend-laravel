@@ -1,3 +1,14 @@
+## Status	ความหมาย	กรณีใช้งาน
+- 200	OK	ดึงข้อมูลสำเร็จ
+- 201	Created	สร้างข้อมูลสำเร็จ
+- 204	No Content	สำเร็จ แต่ไม่มี Response Body
+- 400	Bad Request	Request ไม่ถูกต้อง
+- 401	Unauthorized	ยังไม่ได้ยืนยันตัวตน
+- 403	Forbidden	ไม่มีสิทธิ์เข้าถึง
+- 404	Not Found	ไม่พบข้อมูล
+- 422	Unprocessable Content	Validation ไม่ผ่าน
+- 500	Internal Server Error	Server เกิดข้อผิดพลาด
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">

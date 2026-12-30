@@ -27,8 +27,8 @@ class ManagerReward extends Model
         'updated_at'
     ];
 
-    public function rewardImage () : HasOne {
+    public function rewardImage(): HasOne
+    {
         return $this->hasOne(ManagerRewardImage::class, 'reward_id', 'id');
     }
-
 }
