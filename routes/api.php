@@ -24,7 +24,7 @@ Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 Route::get('/user-status', [AuthController::class, 'getUserStatus']);
 
 Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/posts', [PostController::class, 'listPosts']);
+    Route::get('/posts', [PostController::class, 'getPosts']);
 });
 
 Route::middleware('auth:sanctum')->prefix('/manager')->group(function () {

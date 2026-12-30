@@ -372,7 +372,7 @@ class PostController extends Controller
 
     // =================== LIST POSTS (HOME VIEW) ==========================
 
-    public function listPosts(): JsonResponse
+    public function getPosts(): JsonResponse
     {
         try {
             $posts = Post::where('status', 'public')
