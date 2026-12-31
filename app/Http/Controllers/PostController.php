@@ -53,13 +53,11 @@ class PostController extends Controller
 
             'typeId' => [
                 'nullable',
-                'required',
                 'string'
             ],
 
             'newType' => [
                 'nullable',
-                'required',
                 'string'
             ],
 
