@@ -21,7 +21,8 @@ class PostController extends Controller
 {
 
     // =================== Post Tyoe ==================
-    public function postTypes () : JsonResponse {
+    public function postTypes(): JsonResponse
+    {
         try {
             $postTypes = PostType::all();
             return response()->json([
@@ -397,7 +398,7 @@ class PostController extends Controller
                         'id' => $post?->id,
                         'title' => $post?->title,
                         'content' => $post?->content,
-                        'createAt' => $post?->created_at,
+                        'createdAt' => $post?->created_at,
                         'updatedAt' => $post?->updated_at,
 
                         // postTypes (BelongsTp)
@@ -436,9 +437,9 @@ class PostController extends Controller
                                 'fullName' => $post->users->userProfile->full_name,
                                 'birthDay' => $post->users->userProfile->birth_day,
 
-                                'image' => $post->users->userProfile->profileImage ? [
+                                'profileImage' => $post->users->userProfile->profileImage ? [
                                     'id' => $post->users->userProfile->profileImage?->id,
-                                    'binaryData' => $post->users->userProfile->profileImage?->image_data
+                                    'imageData' => $post->users->userProfile->profileImage?->image_data
                                 ] : null,
 
                             ] : null,

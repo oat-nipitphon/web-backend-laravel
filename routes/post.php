@@ -19,13 +19,12 @@ route::middleware('auth:sanctum')->prefix('/post')->group(function () {
     Route::delete('/delete/{postId}', [PostController::class, 'delete']);
 
     Route::match(['get', 'post'], '/update-status/{postId}-{statusPost}', [
-        PostController::class, 'updateStatusPost']);
+        PostController::class,
+        'updateStatusPost'
+    ]);
 
     Route::put('/pop-like/{postId}-{userId}', [
         PostController::class,
         'postPopLike'
     ]);
-
-
-
 });
