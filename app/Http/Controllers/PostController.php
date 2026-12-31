@@ -19,10 +19,24 @@ use Throwable;
 
 class PostController extends Controller
 {
+
+    // =================== Post Tyoe ==================
+    public function postTypes () : JsonResponse {
+        try {
+            $postTypes = PostType::all();
+            return response()->json([
+                'message' => 'success',
+                'postTypes' => $postTypes
+            ], 200);
+        } catch (Throwable $error) {
+            return response()->json([
+                'error' => $error->getMessage(),
+                'line' => $error->getLine()
+            ]);
+        }
+    }
+
     // ==================== CREATE ====================
-
-
-
     public function create(Request $request)
     {
         $validated = $request->validate([
@@ -370,7 +384,7 @@ class PostController extends Controller
         }
     }
 
-    // =================== LIST POSTS (HOME VIEW) ==========================
+    // =================== Get POSTS (HOME VIEW) ==========================
 
     public function getPosts(): JsonResponse
     {
