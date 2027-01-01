@@ -15,8 +15,8 @@ route::middleware('auth:sanctum')->prefix('/post')->group(function () {
     Route::get('/types', [PostController::class, 'postTypes']);
     Route::post('/create', [PostController::class, 'create']);
     Route::get('/edit/{id}', [PostController::class, 'edit']);
-    Route::patch('/update/{postId}', [PostController::class, 'update']);
-    Route::delete('/delete/{postId}', [PostController::class, 'delete']);
+    Route::patch('/update/{id}', [PostController::class, 'update']);
+    Route::delete('/delete/{id}', [PostController::class, 'delete']);
 
     Route::match(['get', 'post'], '/update-status/{postId}-{statusPost}', [
         PostController::class,

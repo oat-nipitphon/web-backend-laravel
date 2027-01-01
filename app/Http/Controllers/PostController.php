@@ -139,16 +139,46 @@ class PostController extends Controller
 
     // ==================== EDIT ====================
 
-    public function edit(int $postId): JsonResponse
+    public function edit(int $id): JsonResponse
     {
         try {
+            $post = Post::findOrFail($id);
+            $postImages = $post?->postImage;
+            $postTypes = $post?->postTypes;
+
+            $post = [
+                'id' => $post?->id,
+                'title' => $post?->title,
+                'content' => $post?->content,
+                'typeId' => $post?->type_id,
+                'userId' => $post?->user_id,
+                'createdAt' => $post?->created_at,
+                'updatedAt' => $post?->updated_at,
+
+                'postType' => $postTypes ? [
+                    'id' => $postTypes?->id,
+                    'name' => $postTypes?->name
+                ] : null,
+
+                'postImage' => $postImages ? [
+                    'id' => $postImages?->id,
+                    'imageData' => $postImages?->image_data,
+                    'createdAt' => $postImages?->created_at,
+                    'updatedAt' => $postImages?->updated_at
+                ] : null,
+
+            ];
+
+            if (!$post) {
+                return response()->json([
+                    'message' => 'post not found.',
+                    'post' => null
+                ], 404);
+            }
 
             return response()->json([
                 'message' => 'success',
-                'post' => Post::findOrFail($postId)->load([
-                    'postImage',
-                    'user'
-                ])
+                'post' => $post
             ], 200);
         } catch (Throwable $error) {
             report($error);
@@ -164,7 +194,7 @@ class PostController extends Controller
 
     // ==================== UPDATE ====================
 
-    public function update(Request $request, int $postId)
+    public function update(Request $request, int $id)
     {
         $validated = $request->validate([
 
@@ -180,13 +210,11 @@ class PostController extends Controller
 
             'typeId' => [
                 'nullable',
-                'required',
                 'string'
             ],
 
             'newType' => [
                 'nullable',
-                'required',
                 'string'
             ],
 
@@ -200,21 +228,18 @@ class PostController extends Controller
 
         try {
 
-            $post = Post::findOrFail($postId);
-
-            $result = DB::transaction(function () use (
+            $post = DB::transaction(function () use (
                 $validated,
                 $request,
-                $post
+                $id,
             ) {
 
+                $post = Post::findOrFail($id);
                 if (!empty($validated['newType'])) {
-
                     $postType = PostType::create([
                         'name' => $validated['newType'],
                     ]);
                 } else {
-
                     $postType = PostType::findOrFail(
                         $validated['typeId']
                     );
@@ -243,25 +268,29 @@ class PostController extends Controller
                             'image_data' => $imageDataBase64,
                             'updated_at' => Carbon::now()
                         ]
-
                     );
                 }
 
                 return $post;
             });
 
+            if (!$post) {
+                return response()->json([
+                    'message' => 'update post false.',
+                    'post' => null
+                ], 404);
+            }
 
             return response()->json([
-                'message' => 'Post updated successfully.',
-                'post' => $result,
+                'message' => 'update post success.',
+                'post' => $post,
             ], 201);
+
         } catch (Throwable $error) {
-
             report($error);
-
             return response()->json([
-                'message' => 'Unable to update post.',
                 'error' => $error->getMessage(),
+                'line' => $error->getLine()
             ], 500);
         }
     }
