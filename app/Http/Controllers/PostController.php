@@ -194,10 +194,13 @@ class PostController extends Controller
 
     // ==================== UPDATE ====================
 
-    public function update(Request $request, int $id)
+    public function update(Request $request)
     {
         $validated = $request->validate([
-
+            'id' => [
+                'required',
+                'integer'
+            ],
             'title' => [
                 'required',
                 'string'
@@ -218,23 +221,21 @@ class PostController extends Controller
                 'string'
             ],
 
-            'image' => [
+            'imageFile' => [
                 'nullable',
                 'image',
                 'mimes:jpeg,png,jpg,gif,webp',
                 'max:2048'
             ],
         ]);
-
         try {
 
             $post = DB::transaction(function () use (
                 $validated,
                 $request,
-                $id,
             ) {
 
-                $post = Post::findOrFail($id);
+                $post = Post::findOrFail($validated['id']);
                 if (!empty($validated['newType'])) {
                     $postType = PostType::create([
                         'name' => $validated['newType'],
@@ -252,9 +253,9 @@ class PostController extends Controller
                     'user_id' => $request->user()->id,
                 ]);
 
-                if ($request->hasFile('image')) {
+                if ($request->hasFile('imageFile')) {
 
-                    $imageFile = $request->file('image');
+                    $imageFile = $request->file('imageFile');
 
                     $imageData = file_get_contents(
                         $imageFile->getRealPath()
@@ -284,7 +285,7 @@ class PostController extends Controller
             return response()->json([
                 'message' => 'update post success.',
                 'post' => $post,
-            ], 201);
+            ], 200);
 
         } catch (Throwable $error) {
             report($error);
