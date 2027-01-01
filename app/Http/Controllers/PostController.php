@@ -286,7 +286,6 @@ class PostController extends Controller
                 'message' => 'update post success.',
                 'post' => $post,
             ], 200);
-
         } catch (Throwable $error) {
             report($error);
             return response()->json([
@@ -298,20 +297,27 @@ class PostController extends Controller
 
     // ==================== DELETE ====================
 
-    public function delete(string $postId)
+    public function delete(int $id)
     {
         try {
-            $post = Post::findOrFail($postId);
-            $post->delete();
-            if (!Post::findOrFail($post->id)) {
+            DB::beginTransaction();
+            $post = Post::findOrFail($id);
+            if (!$post) {
                 return response()->json([
-                    'message' => 'success'
-                ], 200);
+                    'message' => 'post not found.',
+                    'id' => $id
+                ], 404);
             }
+            $post->delete();
+            DB::commit();
+            return response()->json([
+                'message' => 'post delete success'
+            ], 200);
         } catch (Throwable $error) {
             report($error);
             return response()->json([
-                'message' => 'function error' . $error->getMessage()
+                'error' => $error->getMessage(),
+                'line' => $error->getLine()
             ], 500);
         }
     }
